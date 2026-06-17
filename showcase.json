@@ -1,0 +1,172 @@
+{
+  "en": {
+    "title": "UniMind — The AI-Powered Academic Operating System for University Students",
+    "sections": [
+      {
+        "title": "What is UniMind?",
+        "description": "UniMind is an AI-powered Academic Operating System that transforms how university students discover, understand, and master their education. It combines a structured knowledge repository, a 24/7 AI Tutor with Retrieval-Augmented Generation (RAG), an intelligent study planner, university communities, an academic social feed, and gamified learning — all in one premium, dark-themed platform. Unlike generic AI tools, UniMind is curriculum-aware: it reads your actual uploaded notes and teaches from your syllabus."
+      },
+      {
+        "title": "What problem does UniMind solve?",
+        "description": "Bangladesh has over 4.5 million university students across 150+ universities, yet there is no AI-native academic platform serving them. Study materials are scattered across Facebook groups, WhatsApp forwards, and random Google Drives. When students use ChatGPT, it gives generic textbook answers with zero knowledge of their specific syllabus, exam patterns, or coursework. Students cannot identify their weak topics until exam day. They study harder, not smarter. UniMind solves this by connecting notes, AI, goals, and community into one intelligent workflow."
+      },
+      {
+        "title": "How does the AI Tutor work?",
+        "description": "UniMind's AI Tutor is powered by Groq-hosted Llama 3.3 70B Versatile — the fastest LLM inference engine available at approximately 500 tokens per second. When a student asks a question with 'Fast Research' enabled, the system fetches their 5 most recent notes from the Turso edge database, truncates each to 500 characters, and injects them as grounding context into the AI prompt using RAG. The AI then generates a response that is directly based on the student's own study materials — not the internet. Responses are streamed in real-time via Server-Sent Events with full Markdown rendering, LaTeX math equations (via KaTeX), and syntax-highlighted code blocks."
+      },
+      {
+        "title": "What is Fast Research (RAG)?",
+        "description": "Fast Research is UniMind's implementation of Retrieval-Augmented Generation (RAG). When toggled ON, the system automatically retrieves the student's most recent uploaded notes from the database, truncates them for context window efficiency, and injects them directly into the AI prompt as '[Fast Research Context]'. This means the AI Tutor doesn't guess or hallucinate — it teaches from YOUR actual study materials, making every response curriculum-aware and personally relevant. The RAG pipeline runs entirely at the edge with sub-50ms retrieval latency."
+      },
+      {
+        "title": "What AI models does UniMind use?",
+        "description": "UniMind uses two AI models via the Groq API: (1) Llama 3.3 70B Versatile — the primary language model for text generation, reasoning, summarization, flashcard creation, and study planning. It delivers industry-leading inference speed with high-quality academic responses. (2) Llama 3.2 11B Vision — a multimodal vision model that enables students to upload photographs of handwritten notes, textbook pages, diagrams, and equations. The vision model reads and interprets these images, allowing the AI Tutor to answer questions about visual content instantly."
+      },
+      {
+        "title": "How does the Smart Notes system work?",
+        "description": "UniMind's Note Workspace is a multi-pane study command center. Students can upload PDFs (parsed via PDF.js client-side), DOCX files (parsed via Mammoth.js), and images (understood via Llama 3.2 Vision). Each note opens in a rich workspace with four panes: Sources Pane (uploaded files), Editor Pane (Markdown preview with Mermaid diagrams and slide carousels), Chat Pane (note-specific AI assistant), and Studio Pane (AI-generated study materials). The system can auto-generate summaries, flashcards with mastery progression (New → Learning → Mastered), and visual concept maps — all from the uploaded content."
+      },
+      {
+        "title": "How does the Study Planner work?",
+        "description": "UniMind's Study Planner features a three-tier goal hierarchy: daily tasks, weekly goals, and long-term goals. Progress cascades automatically — completing a task updates the linked weekly goal, which in turn updates the associated long-term goal percentage. Each task has a priority system (High, Medium, Low) with color-coded badges. The interactive calendar shows color-coded dots for completed (green), in-progress (blue), and overdue (red) tasks. An AI Insights panel analyzes study patterns and provides personalized recommendations like optimal study times and neglected subjects."
+      },
+      {
+        "title": "What is the AI Schedule Optimizer?",
+        "description": "The AI Schedule Optimizer is an intelligent feature that analyzes all of a student's goals — daily tasks, weekly goals, and long-term objectives — and automatically generates an optimized daily study plan. It considers priority levels, deadlines, estimated study times, and the student's historical productivity patterns to create a schedule that maximizes learning efficiency. Instead of manually planning what to study and when, students get an AI-generated, balanced study schedule with one click."
+      },
+      {
+        "title": "How do Communities work?",
+        "description": "UniMind Communities are structured academic groups organized by university, department, course, and batch. Students can create or join communities to share resources, discuss coursework, and collaborate on projects. Each community has its own feed, shared resource library, and member directory. Communities feature role-based access (Admin, Moderator, Member), content moderation tools, and pinned announcement support. This replaces the chaotic, unorganized Facebook groups that students currently rely on for academic collaboration."
+      },
+      {
+        "title": "What is the Academic Feed?",
+        "description": "The Academic Feed is UniMind's social layer — a curated, academic-focused social feed where students and educators share resources, announcements, study tips, and discussions. Posts support rich media including embedded PDFs, images, polls, and code snippets. The feed features like/comment/share/bookmark interactions, hashtag-based topic discovery, and educator-verified badges for professors. Unlike general social media, every interaction on the feed is designed to be academically productive and noise-free."
+      },
+      {
+        "title": "How does the Leaderboard and Gamification system work?",
+        "description": "UniMind features a gamified leaderboard system that motivates consistent study habits through healthy competition. Students earn points for uploading notes, completing study tasks, maintaining study streaks, helping peers in communities, and engaging with AI Tutor sessions. The leaderboard displays a podium for the top 3 students (with gold, silver, and bronze medals), followed by a ranked list. A Trophy Room showcases earned achievement badges (e.g., '7-Day Streak', '100 Notes', 'AI Explorer', 'Community Leader') alongside locked badges to inspire continued engagement."
+      },
+      {
+        "title": "What messaging features does UniMind offer?",
+        "description": "UniMind includes a full-featured messaging system with both direct messages (DM) and group chats. The split-pane interface shows a conversation list on the left and the active chat on the right. Messages support text, emoji, file attachments (including PDFs and notes), and resource sharing directly from the Notes section. Real-time online/offline status indicators, unread message badges, and typing indicators create a modern messaging experience. Group chats enable study group coordination and project collaboration."
+      },
+      {
+        "title": "What is the technical architecture?",
+        "description": "UniMind uses a production-grade, edge-first architecture designed for global scalability. The frontend is built with React 18, TypeScript, and Vite 8, styled with Tailwind CSS 3 and animated with Framer Motion. The API layer runs on Cloudflare Workers using the Hono framework, providing zero cold-start, auto-scaling edge compute. The database is Turso (LibSQL) — an edge-native relational database with 16 tables, 7 custom indexes, and full referential integrity with CASCADE delete rules. File storage uses Cloudflare R2 (zero-egress, S3-compatible). A FastAPI microservice handles image compression (WebP via Pillow) and document compression (zlib)."
+      },
+      {
+        "title": "How does UniMind handle scalability?",
+        "description": "UniMind is engineered for 500,000 concurrent users. Cloudflare Workers handle 10M+ requests per day with auto-scaling and 0ms cold start. Turso Edge DB delivers sub-millisecond reads at global edge locations with read replica support. Groq API provides the fastest LLM inference at approximately 500 tokens per second. Cloudflare R2 eliminates bandwidth costs with zero-egress pricing. Critical optimizations include client-side PDF and DOCX parsing (zero server load), a 15-message sliding context window for AI conversations, and connection pooling strategies for high-concurrency scenarios. Estimated infrastructure cost at 100K users: approximately $50 per month versus $2,000+ on traditional servers."
+      },
+      {
+        "title": "What design system and themes does UniMind use?",
+        "description": "UniMind features a premium glassmorphism design system with 6 distinct themes: Default Dark (deep navy #0b1121), Midnight Ocean (cool blue #060c1f), Nebula Purple (space aesthetic #0e0618), Matrix Scholar (green terminal #000000), Aurora Dark (pink aurora #0d0d14), and Solar Scholar (warm amber #120c00). The design includes 6 accent colors (blue, purple, teal, pink, amber, emerald), glassmorphism cards with backdrop-blur, animated navigation indicators, Framer Motion micro-animations on every interaction, 6 accessibility settings (reduce motion, high contrast, screen reader, compact mode, font scaling, scrollbar styles), and full responsive design from desktop (1440px) to mobile (375px) with a bottom navigation bar."
+      },
+      {
+        "title": "How was UniMind built? What is Vibe Coding?",
+        "description": "85% of UniMind's UI was built using 'vibe coding' — a methodology where developers describe what they want in natural language, and AI generates the code. We used Antigravity IDE with Google Stitch MCP Server for UI/UX prototyping, Claude and ChatGPT for code generation, and iterative AI-assisted debugging. This approach enabled a single developer to build what would traditionally require a team of 5-6 engineers, demonstrating that AI-native development workflows can dramatically accelerate software production. The vibe coding process was not about replacing engineering — it was about augmenting human creativity with AI execution speed."
+      },
+      {
+        "title": "What is the database schema?",
+        "description": "UniMind uses 16 relational tables with full referential integrity: users, notes, folders, posts, communities, community_members, conversations, messages, tasks, goals, weekly_goals, flashcards, ai_conversations, ai_messages, events, and user_preferences. The schema includes 7 custom indexes for optimized query performance on high-traffic columns, CASCADE delete rules to maintain data consistency, CHECK constraints for enum validation (priorities, visibility levels), UNIQUE constraints to prevent duplicates, and auto-updating timestamp triggers. All tables are designed for edge-optimized reads with Turso's global distribution."
+      },
+      {
+        "title": "What are UniMind's target impact metrics?",
+        "description": "UniMind targets measurable academic impact: 30% improvement in exam scores through AI-guided study, 5x increase in study consistency via streak tracking and gamification, 2 hours saved daily by replacing scattered tools with one platform, 40% faster concept mastery through RAG-grounded AI tutoring, 10,000 active student communities within the first year, and 50 universities targeted for institutional deployment in Year 1. The project aligns with UN Sustainable Development Goals: SDG 4 (Quality Education), SDG 9 (Industry, Innovation, and Infrastructure), and SDG 10 (Reduced Inequalities)."
+      },
+      {
+        "title": "What is the market opportunity?",
+        "description": "The global EdTech market exceeds $50 billion and is growing at 16% CAGR. Bangladesh has 150+ universities and 4.5 million enrolled students with 90%+ smartphone penetration. AI-native EdTech represents less than 1% of the current market — presenting a massive first-mover advantage. UniMind targets the untouched intersection of AI + Education + Social + Planning, a category that does not exist in Bangladesh. No current platform combines AI tutoring with RAG, curriculum awareness, study planning, and university communities in one system. Revenue potential includes freemium subscriptions, premium AI features, institutional licensing, and API access."
+      },
+      {
+        "title": "What is the roadmap for UniMind?",
+        "description": "Q2 2026 (Current): MVP Launch — core features live including AI Tutor, Notes, Planner, Communities, Feed, and Messages. Q3 2026: Beta Launch — partnership with 5 universities, 1,000 beta users, feedback iteration and performance optimization. Q4 2026: Public Launch — app store release, institutional licensing program, full Bangla language support. Q1 2027: Scale Phase — pgvector semantic search integration, knowledge graph implementation, React Native mobile app. Q2 2027: Expansion — university-specific fine-tuned models using LoRA, API marketplace for third-party integrations, regional expansion beyond Bangladesh."
+      }
+    ]
+  },
+  "bn": {
+    "title": "UniMind — বিশ্ববিদ্যালয় শিক্ষার্থীদের জন্য AI-চালিত একাডেমিক অপারেটিং সিস্টেম",
+    "sections": [
+      {
+        "title": "UniMind কী?",
+        "description": "UniMind একটি AI-চালিত একাডেমিক অপারেটিং সিস্টেম যা বিশ্ববিদ্যালয় শিক্ষার্থীদের শিক্ষা আবিষ্কার, বোঝা এবং আয়ত্ত করার পদ্ধতিকে সম্পূর্ণরূপে পরিবর্তন করে। এটি একটি কাঠামোগত জ্ঞান ভান্ডার, RAG (Retrieval-Augmented Generation) সহ ২৪/৭ AI টিউটর, বুদ্ধিমান স্টাডি প্ল্যানার, বিশ্ববিদ্যালয় কমিউনিটি, একাডেমিক সোশ্যাল ফিড এবং গেমিফাইড লার্নিং — সব কিছু একটি প্রিমিয়াম, ডার্ক-থিমড প্ল্যাটফর্মে একত্রিত করে। সাধারণ AI টুলের বিপরীতে, UniMind পাঠ্যক্রম-সচেতন: এটি আপনার আপলোড করা নোটগুলো পড়ে এবং আপনার সিলেবাস থেকে শেখায়।"
+      },
+      {
+        "title": "UniMind কোন সমস্যার সমাধান করে?",
+        "description": "বাংলাদেশে ১৫০+ বিশ্ববিদ্যালয়ে ৪৫ লক্ষেরও বেশি শিক্ষার্থী রয়েছে, তবুও তাদের সেবা দেওয়ার জন্য কোনো AI-নেটিভ একাডেমিক প্ল্যাটফর্ম নেই। স্টাডি ম্যাটেরিয়াল ফেসবুক গ্রুপ, হোয়াটসঅ্যাপ ফরোয়ার্ড এবং র‍্যান্ডম গুগল ড্রাইভে ছড়িয়ে-ছিটিয়ে আছে। ChatGPT ব্যবহার করলে জেনেরিক উত্তর দেয় — নির্দিষ্ট সিলেবাস, পরীক্ষার প্যাটার্ন বা কোর্সওয়ার্ক সম্পর্কে কিছুই জানে না। শিক্ষার্থীরা পরীক্ষার দিন পর্যন্ত তাদের দুর্বল বিষয়গুলো চিহ্নিত করতে পারে না। তারা বেশি পড়ে, কিন্তু স্মার্টভাবে পড়ে না। UniMind নোট, AI, লক্ষ্য এবং কমিউনিটিকে একটি বুদ্ধিমান ওয়ার্কফ্লোতে সংযুক্ত করে এই সমস্যার সমাধান করে।"
+      },
+      {
+        "title": "AI টিউটর কিভাবে কাজ করে?",
+        "description": "UniMind-এর AI টিউটর Groq-হোস্টেড Llama 3.3 70B Versatile দ্বারা চালিত — প্রতি সেকেন্ডে প্রায় ৫০০ টোকেন গতিতে সবচেয়ে দ্রুত LLM ইনফারেন্স ইঞ্জিন। যখন একজন শিক্ষার্থী 'ফাস্ট রিসার্চ' চালু করে প্রশ্ন করে, সিস্টেম Turso এজ ডাটাবেস থেকে তার সর্বশেষ ৫টি নোট আনে, প্রতিটি ৫০০ অক্ষরে সংক্ষিপ্ত করে, এবং RAG ব্যবহার করে AI প্রম্পটে গ্রাউন্ডিং কনটেক্সট হিসেবে ইনজেক্ট করে। AI তারপর শিক্ষার্থীর নিজের স্টাডি ম্যাটেরিয়ালের ভিত্তিতে উত্তর তৈরি করে — ইন্টারনেট থেকে নয়। উত্তরগুলো Server-Sent Events এর মাধ্যমে রিয়েল-টাইমে স্ট্রিম হয়, সম্পূর্ণ Markdown রেন্ডারিং, LaTeX গাণিতিক সমীকরণ (KaTeX এর মাধ্যমে), এবং সিনট্যাক্স-হাইলাইটেড কোড ব্লকসহ।"
+      },
+      {
+        "title": "ফাস্ট রিসার্চ (RAG) কী?",
+        "description": "ফাস্ট রিসার্চ হলো UniMind-এর Retrieval-Augmented Generation (RAG) বাস্তবায়ন। এটি চালু করলে, সিস্টেম স্বয়ংক্রিয়ভাবে ডাটাবেস থেকে শিক্ষার্থীর সর্বশেষ আপলোড করা নোটগুলো সংগ্রহ করে, কনটেক্সট উইন্ডো দক্ষতার জন্য সেগুলো সংক্ষিপ্ত করে, এবং সরাসরি AI প্রম্পটে '[Fast Research Context]' হিসেবে ইনজেক্ট করে। এর মানে AI টিউটর অনুমান করে না বা হ্যালুসিনেট করে না — এটি আপনার প্রকৃত স্টাডি ম্যাটেরিয়াল থেকে শেখায়, প্রতিটি উত্তরকে পাঠ্যক্রম-সচেতন এবং ব্যক্তিগতভাবে প্রাসঙ্গিক করে তোলে। RAG পাইপলাইন সম্পূর্ণরূপে এজে চলে ৫০ মিলিসেকেন্ডের কম রিট্রিভাল লেটেন্সি সহ।"
+      },
+      {
+        "title": "UniMind কোন AI মডেল ব্যবহার করে?",
+        "description": "UniMind Groq API এর মাধ্যমে দুটি AI মডেল ব্যবহার করে: (১) Llama 3.3 70B Versatile — টেক্সট জেনারেশন, রিজনিং, সারাংশ, ফ্ল্যাশকার্ড তৈরি এবং স্টাডি প্ল্যানিং-এর জন্য প্রাথমিক ভাষা মডেল। এটি উচ্চ-মানের একাডেমিক উত্তর সহ শিল্প-নেতৃস্থানীয় ইনফারেন্স গতি প্রদান করে। (২) Llama 3.2 11B Vision — একটি মাল্টিমোডাল ভিশন মডেল যা শিক্ষার্থীদের হাতে লেখা নোট, পাঠ্যবইয়ের পৃষ্ঠা, চিত্র এবং সমীকরণের ছবি আপলোড করতে দেয়। ভিশন মডেল এই ছবিগুলো পড়ে এবং ব্যাখ্যা করে, AI টিউটরকে তাৎক্ষণিকভাবে ভিজ্যুয়াল বিষয়বস্তু সম্পর্কে প্রশ্নের উত্তর দিতে সক্ষম করে।"
+      },
+      {
+        "title": "স্মার্ট নোটস সিস্টেম কিভাবে কাজ করে?",
+        "description": "UniMind-এর নোট ওয়ার্কস্পেস একটি মাল্টি-পেন স্টাডি কমান্ড সেন্টার। শিক্ষার্থীরা PDF (ক্লায়েন্ট-সাইডে PDF.js দিয়ে পার্স করা), DOCX ফাইল (Mammoth.js দিয়ে পার্স করা), এবং ছবি (Llama 3.2 Vision দিয়ে বোঝা) আপলোড করতে পারে। প্রতিটি নোট চারটি পেন সহ একটি সমৃদ্ধ ওয়ার্কস্পেসে খোলে: সোর্সেস পেন (আপলোড করা ফাইল), এডিটর পেন (Mermaid ডায়াগ্রাম এবং স্লাইড ক্যারোসেল সহ Markdown প্রিভিউ), চ্যাট পেন (নোট-নির্দিষ্ট AI সহকারী), এবং স্টুডিও পেন (AI-জেনারেটেড স্টাডি ম্যাটেরিয়াল)। সিস্টেম স্বয়ংক্রিয়ভাবে সারাংশ, মাস্টারি প্রগ্রেশন সহ ফ্ল্যাশকার্ড (New → Learning → Mastered), এবং ভিজ্যুয়াল কনসেপ্ট ম্যাপ তৈরি করতে পারে।"
+      },
+      {
+        "title": "স্টাডি প্ল্যানার কিভাবে কাজ করে?",
+        "description": "UniMind-এর স্টাডি প্ল্যানারে তিন-স্তরের লক্ষ্য শ্রেণিবিভাগ রয়েছে: দৈনিক টাস্ক, সাপ্তাহিক লক্ষ্য এবং দীর্ঘমেয়াদী লক্ষ্য। অগ্রগতি স্বয়ংক্রিয়ভাবে ক্যাসকেড হয় — একটি টাস্ক সম্পন্ন করলে সংযুক্ত সাপ্তাহিক লক্ষ্য আপডেট হয়, যা পরবর্তীতে সংশ্লিষ্ট দীর্ঘমেয়াদী লক্ষ্যের শতাংশ আপডেট করে। প্রতিটি টাস্কে প্রাধান্য সিস্টেম আছে (উচ্চ, মাঝারি, নিম্ন) রঙ-কোডেড ব্যাজসহ। ইন্টারেক্টিভ ক্যালেন্ডার সম্পন্ন (সবুজ), চলমান (নীল), এবং বিলম্বিত (লাল) টাস্কের জন্য রঙ-কোডেড ডট দেখায়। একটি AI ইনসাইটস প্যানেল অধ্যয়নের ধরণ বিশ্লেষণ করে এবং সর্বোত্তম অধ্যয়নের সময় এবং অবহেলিত বিষয়ের মতো ব্যক্তিগতকৃত পরামর্শ দেয়।"
+      },
+      {
+        "title": "AI শিডিউল অপ্টিমাইজার কী?",
+        "description": "AI শিডিউল অপ্টিমাইজার একটি বুদ্ধিমান ফিচার যা একজন শিক্ষার্থীর সমস্ত লক্ষ্য — দৈনিক টাস্ক, সাপ্তাহিক লক্ষ্য এবং দীর্ঘমেয়াদী উদ্দেশ্য — বিশ্লেষণ করে এবং স্বয়ংক্রিয়ভাবে একটি অপ্টিমাইজড দৈনিক স্টাডি প্ল্যান তৈরি করে। এটি প্রাধান্য স্তর, সময়সীমা, আনুমানিক অধ্যয়ন সময় এবং শিক্ষার্থীর ঐতিহাসিক উৎপাদনশীলতার ধরণ বিবেচনা করে এমন একটি সময়সূচী তৈরি করে যা শেখার দক্ষতাকে সর্বাধিক করে। কী পড়তে হবে এবং কখন পড়তে হবে ম্যানুয়ালি পরিকল্পনা করার পরিবর্তে, শিক্ষার্থীরা এক ক্লিকে AI-জেনারেটেড, ভারসাম্যপূর্ণ স্টাডি শিডিউল পায়।"
+      },
+      {
+        "title": "কমিউনিটি কিভাবে কাজ করে?",
+        "description": "UniMind কমিউনিটি হলো বিশ্ববিদ্যালয়, বিভাগ, কোর্স এবং ব্যাচ অনুসারে সংগঠিত কাঠামোগত একাডেমিক গ্রুপ। শিক্ষার্থীরা রিসোর্স শেয়ার, কোর্সওয়ার্ক আলোচনা এবং প্রজেক্টে সহযোগিতার জন্য কমিউনিটি তৈরি বা যোগ দিতে পারে। প্রতিটি কমিউনিটির নিজস্ব ফিড, শেয়ার করা রিসোর্স লাইব্রেরি এবং সদস্য ডিরেক্টরি রয়েছে। কমিউনিটিতে রোল-ভিত্তিক অ্যাক্সেস (অ্যাডমিন, মডারেটর, সদস্য), কন্টেন্ট মডারেশন টুল এবং পিন করা ঘোষণা সাপোর্ট আছে। এটি বর্তমানে শিক্ষার্থীরা একাডেমিক সহযোগিতার জন্য যে বিশৃঙ্খল, অসংগঠিত ফেসবুক গ্রুপগুলোর উপর নির্ভর করে সেগুলোকে প্রতিস্থাপন করে।"
+      },
+      {
+        "title": "একাডেমিক ফিড কী?",
+        "description": "একাডেমিক ফিড হলো UniMind-এর সোশ্যাল লেয়ার — একটি কিউরেটেড, একাডেমিক-ফোকাসড সোশ্যাল ফিড যেখানে শিক্ষার্থী এবং শিক্ষকরা রিসোর্স, ঘোষণা, স্টাডি টিপস এবং আলোচনা শেয়ার করে। পোস্টগুলো এমবেডেড PDF, ছবি, পোল এবং কোড স্নিপেটসহ সমৃদ্ধ মিডিয়া সমর্থন করে। ফিডে লাইক/কমেন্ট/শেয়ার/বুকমার্ক ইন্টার‍্যাকশন, হ্যাশট্যাগ-ভিত্তিক টপিক ডিসকভারি এবং অধ্যাপকদের জন্য শিক্ষক-ভেরিফাইড ব্যাজ রয়েছে। সাধারণ সোশ্যাল মিডিয়ার বিপরীতে, ফিডের প্রতিটি ইন্টার‍্যাকশন একাডেমিকভাবে উৎপাদনশীল এবং অপ্রয়োজনীয় বিষয়মুক্ত হতে ডিজাইন করা হয়েছে।"
+      },
+      {
+        "title": "লিডারবোর্ড এবং গেমিফিকেশন সিস্টেম কিভাবে কাজ করে?",
+        "description": "UniMind-এ একটি গেমিফাইড লিডারবোর্ড সিস্টেম রয়েছে যা স্বাস্থ্যকর প্রতিযোগিতার মাধ্যমে ধারাবাহিক অধ্যয়নের অভ্যাসকে অনুপ্রাণিত করে। শিক্ষার্থীরা নোট আপলোড, স্টাডি টাস্ক সম্পন্ন, স্টাডি স্ট্রিক বজায় রাখা, কমিউনিটিতে সহপাঠীদের সাহায্য এবং AI টিউটর সেশনে অংশগ্রহণের জন্য পয়েন্ট অর্জন করে। লিডারবোর্ডে শীর্ষ ৩ শিক্ষার্থীর জন্য একটি পোডিয়াম (স্বর্ণ, রৌপ্য এবং ব্রোঞ্জ মেডাল সহ) এবং তারপরে একটি র‍্যাঙ্ক তালিকা দেখায়। একটি ট্রফি রুম অর্জিত অ্যাচিভমেন্ট ব্যাজ (যেমন '৭-দিনের স্ট্রিক', '১০০ নোট', 'AI এক্সপ্লোরার', 'কমিউনিটি লিডার') এবং লক করা ব্যাজ প্রদর্শন করে।"
+      },
+      {
+        "title": "UniMind কী মেসেজিং ফিচার অফার করে?",
+        "description": "UniMind-এ ডাইরেক্ট মেসেজ (DM) এবং গ্রুপ চ্যাট উভয়সহ একটি সম্পূর্ণ মেসেজিং সিস্টেম রয়েছে। স্প্লিট-পেন ইন্টারফেসে বামে কথোপকথন তালিকা এবং ডানে সক্রিয় চ্যাট দেখায়। মেসেজে টেক্সট, ইমোজি, ফাইল অ্যাটাচমেন্ট (PDF এবং নোটসহ), এবং নোটস সেকশন থেকে সরাসরি রিসোর্স শেয়ারিং সমর্থন করে। রিয়েল-টাইম অনলাইন/অফলাইন স্ট্যাটাস ইনডিকেটর, অপঠিত মেসেজ ব্যাজ এবং টাইপিং ইনডিকেটর একটি আধুনিক মেসেজিং অভিজ্ঞতা তৈরি করে। গ্রুপ চ্যাট স্টাডি গ্রুপ সমন্বয় এবং প্রজেক্ট সহযোগিতা সক্ষম করে।"
+      },
+      {
+        "title": "টেকনিক্যাল আর্কিটেকচার কী?",
+        "description": "UniMind বিশ্বব্যাপী স্কেলেবিলিটির জন্য ডিজাইন করা প্রোডাকশন-গ্রেড, এজ-ফার্স্ট আর্কিটেকচার ব্যবহার করে। ফ্রন্টএন্ড React 18, TypeScript এবং Vite 8 দিয়ে তৈরি, Tailwind CSS 3 দিয়ে স্টাইল করা এবং Framer Motion দিয়ে অ্যানিমেটেড। API লেয়ার Hono ফ্রেমওয়ার্ক ব্যবহার করে Cloudflare Workers-এ চলে, যা জিরো কোল্ড-স্টার্ট, অটো-স্কেলিং এজ কম্পিউট প্রদান করে। ডাটাবেস হলো Turso (LibSQL) — ১৬টি টেবিল, ৭টি কাস্টম ইনডেক্স এবং CASCADE ডিলিট রুলসহ সম্পূর্ণ রেফারেনশিয়াল ইন্টেগ্রিটি সহ একটি এজ-নেটিভ রিলেশনাল ডাটাবেস। ফাইল স্টোরেজ Cloudflare R2 (জিরো-ইগ্রেস, S3-কম্প্যাটিবল) ব্যবহার করে। একটি FastAPI মাইক্রোসার্ভিস ইমেজ কম্প্রেশন (Pillow এর মাধ্যমে WebP) এবং ডকুমেন্ট কম্প্রেশন (zlib) পরিচালনা করে।"
+      },
+      {
+        "title": "UniMind কিভাবে স্কেলেবিলিটি পরিচালনা করে?",
+        "description": "UniMind ৫,০০,০০০ সমসাময়িক ব্যবহারকারীর জন্য ইঞ্জিনিয়ার করা হয়েছে। Cloudflare Workers অটো-স্কেলিং এবং 0ms কোল্ড স্টার্ট সহ প্রতিদিন ১ কোটি+ রিকোয়েস্ট পরিচালনা করে। Turso Edge DB রিড রেপ্লিকা সাপোর্ট সহ গ্লোবাল এজ লোকেশনে সাব-মিলিসেকেন্ড রিড প্রদান করে। Groq API প্রতি সেকেন্ডে প্রায় ৫০০ টোকেনে দ্রুততম LLM ইনফারেন্স প্রদান করে। Cloudflare R2 জিরো-ইগ্রেস প্রাইসিং সহ ব্যান্ডউইথ খরচ দূর করে। গুরুত্বপূর্ণ অপ্টিমাইজেশনের মধ্যে রয়েছে ক্লায়েন্ট-সাইড PDF এবং DOCX পার্সিং (জিরো সার্ভার লোড), AI কথোপকথনের জন্য ১৫-মেসেজ স্লাইডিং কনটেক্সট উইন্ডো। ১ লক্ষ ব্যবহারকারীতে আনুমানিক অবকাঠামো খরচ: প্রচলিত সার্ভারে $২,০০০+ এর বিপরীতে প্রায় মাত্র $৫০ প্রতি মাসে।"
+      },
+      {
+        "title": "UniMind কোন ডিজাইন সিস্টেম এবং থিম ব্যবহার করে?",
+        "description": "UniMind-এ ৬টি স্বতন্ত্র থিম সহ একটি প্রিমিয়াম গ্লাসমরফিজম ডিজাইন সিস্টেম রয়েছে: ডিফল্ট ডার্ক (গভীর নেভি #0b1121), মিডনাইট ওশান (কুল ব্লু #060c1f), নেবুলা পার্পল (স্পেস নান্দনিকতা #0e0618), ম্যাট্রিক্স স্কলার (গ্রিন টার্মিনাল #000000), অরোরা ডার্ক (পিংক অরোরা #0d0d14), এবং সোলার স্কলার (উষ্ণ অ্যাম্বার #120c00)। ডিজাইনে ৬টি অ্যাকসেন্ট রঙ, ব্যাকড্রপ-ব্লার সহ গ্লাসমরফিজম কার্ড, অ্যানিমেটেড নেভিগেশন ইনডিকেটর, প্রতিটি ইন্টার‍্যাকশনে Framer Motion মাইক্রো-অ্যানিমেশন, ৬টি অ্যাক্সেসিবিলিটি সেটিংস এবং ডেস্কটপ (1440px) থেকে মোবাইল (375px) পর্যন্ত সম্পূর্ণ রেসপনসিভ ডিজাইন অন্তর্ভুক্ত।"
+      },
+      {
+        "title": "UniMind কিভাবে তৈরি হয়েছে? ভাইব কোডিং কী?",
+        "description": "UniMind-এর UI-এর ৮৫% 'ভাইব কোডিং' ব্যবহার করে তৈরি — একটি পদ্ধতি যেখানে ডেভেলপাররা প্রাকৃতিক ভাষায় কী চান তা বর্ণনা করে এবং AI কোড জেনারেট করে। আমরা UI/UX প্রোটোটাইপিংয়ের জন্য Google Stitch MCP Server সহ Antigravity IDE, কোড জেনারেশনের জন্য Claude এবং ChatGPT, এবং পুনরাবৃত্তিমূলক AI-সহায়তা ডিবাগিং ব্যবহার করেছি। এই পদ্ধতি একজন ডেভেলপারকে এমন কিছু তৈরি করতে সক্ষম করেছে যা ঐতিহ্যগতভাবে ৫-৬ জন ইঞ্জিনিয়ারের একটি টিম প্রয়োজন হতো, প্রমাণ করে যে AI-নেটিভ ডেভেলপমেন্ট ওয়ার্কফ্লো সফটওয়্যার উৎপাদনকে নাটকীয়ভাবে ত্বরান্বিত করতে পারে।"
+      },
+      {
+        "title": "ডাটাবেস স্কিমা কী?",
+        "description": "UniMind সম্পূর্ণ রেফারেনশিয়াল ইন্টেগ্রিটি সহ ১৬টি রিলেশনাল টেবিল ব্যবহার করে: users, notes, folders, posts, communities, community_members, conversations, messages, tasks, goals, weekly_goals, flashcards, ai_conversations, ai_messages, events, এবং user_preferences। স্কিমায় উচ্চ-ট্রাফিক কলামে অপ্টিমাইজড কোয়েরি পারফরম্যান্সের জন্য ৭টি কাস্টম ইনডেক্স, ডেটা ধারাবাহিকতা বজায় রাখতে CASCADE ডিলিট রুল, এনাম ভ্যালিডেশনের জন্য CHECK কনস্ট্রেইন্ট, ডুপ্লিকেট রোধে UNIQUE কনস্ট্রেইন্ট এবং অটো-আপডেটিং টাইমস্ট্যাম্প ট্রিগার অন্তর্ভুক্ত। সব টেবিল Turso-র গ্লোবাল ডিস্ট্রিবিউশন সহ এজ-অপ্টিমাইজড রিডের জন্য ডিজাইন করা।"
+      },
+      {
+        "title": "UniMind-এর লক্ষ্য প্রভাব মেট্রিক্স কী?",
+        "description": "UniMind পরিমাপযোগ্য একাডেমিক প্রভাব লক্ষ্য করে: AI-নির্দেশিত অধ্যয়নের মাধ্যমে পরীক্ষার স্কোরে ৩০% উন্নতি, স্ট্রিক ট্র্যাকিং এবং গেমিফিকেশনের মাধ্যমে অধ্যয়নের ধারাবাহিকতায় ৫ গুণ বৃদ্ধি, বিক্ষিপ্ত টুল একটি প্ল্যাটফর্ম দিয়ে প্রতিস্থাপন করে প্রতিদিন ২ ঘণ্টা সাশ্রয়, RAG-ভিত্তিক AI টিউটরিংয়ের মাধ্যমে ৪০% দ্রুত ধারণা আয়ত্ত, প্রথম বছরে ১০,০০০ সক্রিয় ছাত্র কমিউনিটি, এবং প্রথম বছরে ৫০টি বিশ্ববিদ্যালয়ে প্রাতিষ্ঠানিক মোতায়েনের লক্ষ্য। প্রকল্পটি জাতিসংঘের টেকসই উন্নয়ন লক্ষ্যমাত্রার সাথে সামঞ্জস্যপূর্ণ: SDG 4 (মানসম্মত শিক্ষা), SDG 9 (শিল্প, উদ্ভাবন এবং অবকাঠামো), এবং SDG 10 (বৈষম্য হ্রাস)।"
+      },
+      {
+        "title": "বাজারের সুযোগ কী?",
+        "description": "বৈশ্বিক EdTech বাজার ৫০ বিলিয়ন ডলারের বেশি এবং ১৬% CAGR-এ বাড়ছে। বাংলাদেশে ১৫০+ বিশ্ববিদ্যালয় এবং ৪৫ লক্ষ নথিভুক্ত শিক্ষার্থী রয়েছে যাদের ৯০%+ স্মার্টফোন পেনিট্রেশন আছে। AI-নেটিভ EdTech বর্তমান বাজারের ১%-এরও কম — যা ব্যাপক ফার্স্ট-মুভার সুবিধা উপস্থাপন করে। UniMind AI + শিক্ষা + সোশ্যাল + প্ল্যানিং-এর অস্পর্শিত সংযোগস্থলকে লক্ষ্য করে, এমন একটি ক্যাটাগরি যা বাংলাদেশে বিদ্যমান নেই। বর্তমানে কোনো প্ল্যাটফর্ম RAG সহ AI টিউটরিং, পাঠ্যক্রম সচেতনতা, স্টাডি প্ল্যানিং এবং বিশ্ববিদ্যালয় কমিউনিটি একটি সিস্টেমে একত্রিত করে না।"
+      },
+      {
+        "title": "UniMind-এর রোডম্যাপ কী?",
+        "description": "Q2 2026 (বর্তমান): MVP লঞ্চ — AI টিউটর, নোটস, প্ল্যানার, কমিউনিটি, ফিড এবং মেসেজসহ মূল ফিচারগুলো লাইভ। Q3 2026: বেটা লঞ্চ — ৫টি বিশ্ববিদ্যালয়ের সাথে অংশীদারিত্ব, ১,০০০ বেটা ব্যবহারকারী, ফিডব্যাক পুনরাবৃত্তি এবং পারফরম্যান্স অপ্টিমাইজেশন। Q4 2026: পাবলিক লঞ্চ — অ্যাপ স্টোরে রিলিজ, প্রাতিষ্ঠানিক লাইসেন্সিং প্রোগ্রাম, সম্পূর্ণ বাংলা ভাষা সমর্থন। Q1 2027: স্কেল ফেজ — pgvector সিমান্টিক সার্চ ইন্টিগ্রেশন, নলেজ গ্রাফ বাস্তবায়ন, React Native মোবাইল অ্যাপ। Q2 2027: সম্প্রসারণ — LoRA ব্যবহার করে বিশ্ববিদ্যালয়-নির্দিষ্ট ফাইন-টিউনড মডেল, তৃতীয়-পক্ষের ইন্টিগ্রেশনের জন্য API মার্কেটপ্লেস, বাংলাদেশের বাইরে আঞ্চলিক সম্প্রসারণ।"
+      }
+    ]
+  }
+}
