@@ -298,6 +298,7 @@ export const TopBar = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const desktopInputRef = useRef<HTMLInputElement>(null);
+  const lastNotifFetchRef = useRef(0);
 
   const [searchResults, setSearchResults] = useState<SearchPayload>(emptySearch);
   const [isSearching, setIsSearching] = useState(false);
@@ -374,10 +375,14 @@ export const TopBar = () => {
     };
   }, [globalSearchQuery]);
 
-  const fetchNotifications = useCallback(async () => {
+  const fetchNotifications = useCallback(async (force = false) => {
+    if (!force && lastNotifFetchRef.current && Date.now() - lastNotifFetchRef.current < 15_000) {
+      return;
+    }
     try {
       const { data: { user } } = await turso.auth.getUser();
       if (!user) return;
+      lastNotifFetchRef.current = Date.now();
       const { data: notifs } = await turso
         .from('notifications')
         .select('*')
@@ -391,7 +396,7 @@ export const TopBar = () => {
   }, []);
 
   useEffect(() => {
-    fetchNotifications();
+    fetchNotifications(true);
   }, [fetchNotifications]);
 
   const clearSearch = useCallback(() => {
@@ -435,6 +440,7 @@ export const TopBar = () => {
     );
     try {
       await turso.from('notifications').update({ is_read: true }).eq('id', id);
+      lastNotifFetchRef.current = 0;
     } catch {
       // ignore
     }
@@ -452,6 +458,7 @@ export const TopBar = () => {
         headers,
       });
       if (res.ok) {
+        lastNotifFetchRef.current = 0;
         toast.success('All notifications marked as read', { id: 'notif-read-toast' });
       }
     } catch {
@@ -465,6 +472,7 @@ export const TopBar = () => {
       const { data: { user } } = await turso.auth.getUser();
       if (user) {
         await turso.from('notifications').delete().eq('user_id', user.id);
+        lastNotifFetchRef.current = 0;
         toast.success('Notifications cleared', { id: 'notif-clear-toast' });
       }
     } catch {

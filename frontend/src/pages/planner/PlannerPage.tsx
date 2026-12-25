@@ -31,24 +31,40 @@ export const PlannerPage = () => {
     if (user) {
       setUserName(user.user_metadata?.name?.split(' ')[0] || 'Scholar');
       
-      // Fetch long-term goals
-      const { data: ltgs } = await turso.from('long_term_goals').select('*').eq('user_id', user.id);
-      if (ltgs) {
+      try {
+        const token = localStorage.getItem('unimind_token');
+        const headers: Record<string, string> = {};
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const res = await fetch('/api/planner/bundle', { headers });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || json.error) {
+          console.error('Failed to load planner bundle:', json.error || res.status);
+          return;
+        }
+
+        const bundle = json.data || json;
+        const ltgs = Array.isArray(bundle.longTermGoals)
+          ? bundle.longTermGoals
+          : Array.isArray(bundle.long_term_goals)
+            ? bundle.long_term_goals
+            : [];
+        const goals = Array.isArray(bundle.weeklyGoals)
+          ? bundle.weeklyGoals
+          : Array.isArray(bundle.weekly_goals)
+            ? bundle.weekly_goals
+            : [];
+        const tasks = Array.isArray(bundle.tasks) ? bundle.tasks : [];
+
         setDbLongTermGoals(ltgs.map((g: any) => ({
           id: g.id,
           title: g.goal || g.title || '',
           progress: g.progress || 0,
           color: g.color || ''
         })));
-      }
 
-      // Fetch weekly goals
-      const { data: goals } = await turso.from('weekly_goals').select('*').eq('user_id', user.id).order('created_at', { ascending: true });
-      if (goals) setDbGoals(goals);
+        setDbGoals(goals);
 
-      // Fetch tasks
-      const { data: tasks } = await turso.from('tasks').select('*').eq('user_id', user.id).order('due_date', { ascending: true });
-      if (tasks) {
         setDbTasks(tasks.map((t: any) => {
            const date = new Date(t.due_date);
            const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -65,6 +81,8 @@ export const PlannerPage = () => {
              estimated_hours: t.estimated_hours || 0
            };
         }));
+      } catch (err) {
+        console.error('Error fetching planner bundle:', err);
       }
     }
   };

@@ -48,53 +48,34 @@ export const NotesPage = () => {
         return;
       }
 
-      // Fetch folders
-      const { data: folderData, error: folderError } = await turso
-        .from('folders')
-        .select('*')
-        .eq('user_id', user.id)
-        .is('community_id', null);
-
-      if (folderError) throw folderError;
-
-      // Fetch personal notes
-      const { data: personalNotes, error: notesError } = await turso
-        .from('notes')
-        .select('*')
-        .eq('author_id', user.id)
-        .is('community_id', null);
-
-      if (notesError) throw notesError;
-
-      // Fetch joined communities
-      const { data: memberData } = await turso
-        .from('community_members')
-        .select('*')
-        .eq('user_id', user.id);
-
-      const communityNotes: any[] = [];
-      const communitiesCache: Record<string, string> = {};
-
-      if (memberData && memberData.length > 0) {
-         // Fetch all communities to get their names
-         const { data: commData } = await turso.from('communities').select('*');
-         if (commData) {
-            commData.forEach((c: any) => communitiesCache[c.id] = c.name);
-         }
-
-         for (const m of memberData) {
-            const { data: cNotes } = await turso
-              .from('notes')
-              .select('*')
-              .eq('community_id', m.community_id);
-            if (cNotes) {
-               communityNotes.push(...cNotes);
-            }
-         }
+      const token = localStorage.getItem('unimind_token');
+      const headers: Record<string, string> = {};
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
       }
 
-      // Combine and sort
-      const notesData = [...(personalNotes || []), ...communityNotes].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      const res = await fetch('/api/notes/bundle', { headers });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json.error) {
+        throw new Error(json.error || `Failed to load notes bundle (${res.status})`);
+      }
+
+      const bundle = json.data || json;
+      const folderData: any[] = Array.isArray(bundle.folders) ? bundle.folders : [];
+      const commData: any[] = Array.isArray(bundle.communities) ? bundle.communities : [];
+      const communitiesCache: Record<string, string> = {};
+
+      commData.forEach((c: any) => {
+        if (c?.id) communitiesCache[c.id] = c.name;
+      });
+
+      const notesData: any[] = Array.isArray(bundle.notes)
+        ? [...bundle.notes]
+        : [
+            ...(Array.isArray(bundle.personalNotes) ? bundle.personalNotes : []),
+            ...(Array.isArray(bundle.communityNotes) ? bundle.communityNotes : []),
+          ];
+      notesData.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
     if (folderData && folderData.length > 0) {
       setAllFolders(folderData);
@@ -164,7 +145,7 @@ export const NotesPage = () => {
             fileUrl: n.file_url || null,
             author_id: n.author_id,
             community_id: n.community_id,
-            community_name: communitiesCache[n.community_id] || null,
+            community_name: n.community_name || communitiesCache[n.community_id] || null,
           };
         });
         setDbNotes(parsedNotes);

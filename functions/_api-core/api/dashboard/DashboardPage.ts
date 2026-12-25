@@ -1,5 +1,6 @@
 // API routes for DashboardPage
-import { Client } from "@libsql/client/web";
+import type { Client } from "@libsql/client/web";
+import type { DbAdapter } from "../../db";
 import { corsHeaders, requireAuth, jsonResponse } from "../../utils";
 
 const FALLBACK_SUGGESTIONS = [
@@ -86,7 +87,12 @@ function buildStats(
   ];
 }
 
-export const handleDashboardPageRoute = async (url: URL, request: Request, db: Client | null, env: any): Promise<Response | null> => {
+export const handleDashboardPageRoute = async (
+  url: URL,
+  request: Request,
+  db: DbAdapter | Client | null,
+  env: any
+): Promise<Response | null> => {
   if (url.pathname === '/api/dashboard/data' && request.method === 'GET') {
     let payload;
     try { payload = await requireAuth(request, env); } catch (err: any) { return jsonResponse({ error: err.message }, 500); }
@@ -112,7 +118,7 @@ export const handleDashboardPageRoute = async (url: URL, request: Request, db: C
 
     const safeQuery = async (sql: string, args: any[] = []): Promise<{ rows: any[] }> => {
       try {
-        const res = await db.execute({ sql, args });
+        const res = await (db as DbAdapter).execute({ sql, args });
         return { rows: Array.isArray(res?.rows) ? res.rows : [] };
       } catch (err) {
         console.warn("[DashboardPage] Query skipped:", err);
@@ -123,45 +129,171 @@ export const handleDashboardPageRoute = async (url: URL, request: Request, db: C
     try {
       const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
       const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const threeDaysFromNow = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();
 
-      // 1. Fetch Stats in parallel (each isolated so missing optional table/column never crashes dashboard)
-      const [
-        notesCountRes,
-        notesWeekCountRes,
-        aiQueriesCountRes,
-        aiQueriesTodayCountRes,
-        streakRes,
-        connectionsCountRes,
-        connectionsWeekCountRes
-      ] = await Promise.all([
-        safeQuery("SELECT COUNT(*) as count FROM notes WHERE author_id = ?", [userId]),
-        safeQuery("SELECT COUNT(*) as count FROM notes WHERE author_id = ? AND created_at >= ?", [userId, sevenDaysAgo]),
-        safeQuery(
-          "SELECT COUNT(*) as count FROM ai_messages m JOIN ai_conversations c ON m.conversation_id = c.id WHERE c.user_id = ? AND m.role = 'user'",
-          [userId]
-        ),
-        safeQuery(
-          "SELECT COUNT(*) as count FROM ai_messages m JOIN ai_conversations c ON m.conversation_id = c.id WHERE c.user_id = ? AND m.role = 'user' AND m.created_at >= ?",
-          [userId, oneDayAgo]
-        ),
-        safeQuery("SELECT study_streak FROM users WHERE id = ?", [userId]),
-        safeQuery(
-          "SELECT COUNT(*) as count FROM connections WHERE (user_id = ? OR friend_id = ?) AND status = 'accepted'",
-          [userId, userId]
-        ),
-        safeQuery(
-          "SELECT COUNT(*) as count FROM connections WHERE (user_id = ? OR friend_id = ?) AND status = 'accepted' AND created_at >= ?",
-          [userId, userId, sevenDaysAgo]
-        )
-      ]);
+      let notesCount = 0;
+      let notesWeekCount = 0;
+      let aiQueriesCount = 0;
+      let aiQueriesTodayCount = 0;
+      let streak = 0;
+      let connectionsCount = 0;
+      let connectionsWeekCount = 0;
+      let taskRows: any[] = [];
+      let noteRows: any[] = [];
+      let suggestionRows: any[] = [];
+      let dueTaskRows: any[] = [];
+      let noteWithoutFlashcardRows: any[] = [];
 
-      const notesCount = Number(notesCountRes.rows[0]?.count || 0);
-      const notesWeekCount = Number(notesWeekCountRes.rows[0]?.count || 0);
-      const aiQueriesCount = Number(aiQueriesCountRes.rows[0]?.count || 0);
-      const aiQueriesTodayCount = Number(aiQueriesTodayCountRes.rows[0]?.count || 0);
-      const streak = Number(streakRes.rows[0]?.study_streak || 0);
-      const connectionsCount = Number(connectionsCountRes.rows[0]?.count || 0);
-      const connectionsWeekCount = Number(connectionsWeekCountRes.rows[0]?.count || 0);
+      const batchStatements = [
+        {
+          sql: `SELECT
+                  (SELECT COUNT(*) FROM notes WHERE author_id = ?) AS notesCount,
+                  (SELECT COUNT(*) FROM notes WHERE author_id = ? AND created_at >= ?) AS notesWeekCount,
+                  (SELECT COUNT(*) FROM ai_messages m JOIN ai_conversations c ON m.conversation_id = c.id WHERE c.user_id = ? AND m.role = 'user') AS aiQueriesCount,
+                  (SELECT COUNT(*) FROM ai_messages m JOIN ai_conversations c ON m.conversation_id = c.id WHERE c.user_id = ? AND m.role = 'user' AND m.created_at >= ?) AS aiQueriesTodayCount,
+                  (SELECT study_streak FROM users WHERE id = ?) AS streak,
+                  (SELECT COUNT(*) FROM connections WHERE (user_id = ? OR friend_id = ?) AND status = 'accepted') AS connectionsCount,
+                  (SELECT COUNT(*) FROM connections WHERE (user_id = ? OR friend_id = ?) AND status = 'accepted' AND created_at >= ?) AS connectionsWeekCount`,
+          args: [
+            userId,
+            userId, sevenDaysAgo,
+            userId,
+            userId, oneDayAgo,
+            userId,
+            userId, userId,
+            userId, userId, sevenDaysAgo
+          ]
+        },
+        {
+          sql: "SELECT id, title, due_date, priority, status FROM tasks WHERE user_id = ? AND status = 'pending' ORDER BY due_date ASC LIMIT 4",
+          args: [userId]
+        },
+        {
+          sql: "SELECT id, title, content, created_at FROM notes WHERE author_id = ? ORDER BY created_at DESC LIMIT 4",
+          args: [userId]
+        },
+        {
+          sql: "SELECT * FROM ai_suggestions WHERE user_id = ? ORDER BY created_at DESC LIMIT 3",
+          args: [userId]
+        },
+        {
+          sql: "SELECT title, due_date FROM tasks WHERE user_id = ? AND status = 'pending' AND due_date <= ? ORDER BY due_date ASC LIMIT 1",
+          args: [userId, threeDaysFromNow]
+        },
+        {
+          sql: `SELECT n.id, n.title
+                FROM notes n
+                LEFT JOIN flashcards f ON n.id = f.note_id AND f.user_id = n.author_id
+                WHERE n.author_id = ? AND f.id IS NULL
+                LIMIT 1`,
+          args: [userId]
+        }
+      ];
+
+      let batchSucceeded = false;
+      if (typeof (db as any).batch === 'function') {
+        try {
+          const [
+            kpiRes,
+            tasksRes,
+            notesRes,
+            suggestionsRes,
+            dueTasksRes,
+            noFlashcardRes
+          ] = await (db as DbAdapter).batch(batchStatements);
+
+          const kpi = kpiRes?.rows?.[0] || {};
+          notesCount = Number(kpi.notesCount || 0);
+          notesWeekCount = Number(kpi.notesWeekCount || 0);
+          aiQueriesCount = Number(kpi.aiQueriesCount || 0);
+          aiQueriesTodayCount = Number(kpi.aiQueriesTodayCount || 0);
+          streak = Number(kpi.streak || 0);
+          connectionsCount = Number(kpi.connectionsCount || 0);
+          connectionsWeekCount = Number(kpi.connectionsWeekCount || 0);
+          taskRows = Array.isArray(tasksRes?.rows) ? tasksRes.rows : [];
+          noteRows = Array.isArray(notesRes?.rows) ? notesRes.rows : [];
+          suggestionRows = Array.isArray(suggestionsRes?.rows) ? suggestionsRes.rows : [];
+          dueTaskRows = Array.isArray(dueTasksRes?.rows) ? dueTasksRes.rows : [];
+          noteWithoutFlashcardRows = Array.isArray(noFlashcardRes?.rows) ? noFlashcardRes.rows : [];
+          batchSucceeded = true;
+        } catch (batchErr) {
+          console.warn("[DashboardPage] Batch query failed, falling back to isolated queries:", batchErr);
+        }
+      }
+
+      if (!batchSucceeded) {
+        const [
+          notesCountRes,
+          notesWeekCountRes,
+          aiQueriesCountRes,
+          aiQueriesTodayCountRes,
+          streakRes,
+          connectionsCountRes,
+          connectionsWeekCountRes,
+          tasksRes,
+          notesRes,
+          suggestionsRes,
+          dueTasksRes,
+          noteWithoutFlashcardsRes
+        ] = await Promise.all([
+          safeQuery("SELECT COUNT(*) as count FROM notes WHERE author_id = ?", [userId]),
+          safeQuery("SELECT COUNT(*) as count FROM notes WHERE author_id = ? AND created_at >= ?", [userId, sevenDaysAgo]),
+          safeQuery(
+            "SELECT COUNT(*) as count FROM ai_messages m JOIN ai_conversations c ON m.conversation_id = c.id WHERE c.user_id = ? AND m.role = 'user'",
+            [userId]
+          ),
+          safeQuery(
+            "SELECT COUNT(*) as count FROM ai_messages m JOIN ai_conversations c ON m.conversation_id = c.id WHERE c.user_id = ? AND m.role = 'user' AND m.created_at >= ?",
+            [userId, oneDayAgo]
+          ),
+          safeQuery("SELECT study_streak FROM users WHERE id = ?", [userId]),
+          safeQuery(
+            "SELECT COUNT(*) as count FROM connections WHERE (user_id = ? OR friend_id = ?) AND status = 'accepted'",
+            [userId, userId]
+          ),
+          safeQuery(
+            "SELECT COUNT(*) as count FROM connections WHERE (user_id = ? OR friend_id = ?) AND status = 'accepted' AND created_at >= ?",
+            [userId, userId, sevenDaysAgo]
+          ),
+          safeQuery(
+            "SELECT id, title, due_date, priority, status FROM tasks WHERE user_id = ? AND status = 'pending' ORDER BY due_date ASC LIMIT 4",
+            [userId]
+          ),
+          safeQuery(
+            "SELECT id, title, content, created_at FROM notes WHERE author_id = ? ORDER BY created_at DESC LIMIT 4",
+            [userId]
+          ),
+          safeQuery(
+            "SELECT * FROM ai_suggestions WHERE user_id = ? ORDER BY created_at DESC LIMIT 3",
+            [userId]
+          ),
+          safeQuery(
+            "SELECT title, due_date FROM tasks WHERE user_id = ? AND status = 'pending' AND due_date <= ? ORDER BY due_date ASC LIMIT 1",
+            [userId, threeDaysFromNow]
+          ),
+          safeQuery(
+            `SELECT n.id, n.title
+             FROM notes n
+             LEFT JOIN flashcards f ON n.id = f.note_id AND f.user_id = n.author_id
+             WHERE n.author_id = ? AND f.id IS NULL
+             LIMIT 1`,
+            [userId]
+          )
+        ]);
+
+        notesCount = Number(notesCountRes.rows[0]?.count || 0);
+        notesWeekCount = Number(notesWeekCountRes.rows[0]?.count || 0);
+        aiQueriesCount = Number(aiQueriesCountRes.rows[0]?.count || 0);
+        aiQueriesTodayCount = Number(aiQueriesTodayCountRes.rows[0]?.count || 0);
+        streak = Number(streakRes.rows[0]?.study_streak || 0);
+        connectionsCount = Number(connectionsCountRes.rows[0]?.count || 0);
+        connectionsWeekCount = Number(connectionsWeekCountRes.rows[0]?.count || 0);
+        taskRows = tasksRes.rows;
+        noteRows = notesRes.rows;
+        suggestionRows = suggestionsRes.rows;
+        dueTaskRows = dueTasksRes.rows;
+        noteWithoutFlashcardRows = noteWithoutFlashcardsRes.rows;
+      }
 
       const stats = buildStats(
         notesCount,
@@ -173,12 +305,8 @@ export const handleDashboardPageRoute = async (url: URL, request: Request, db: C
         connectionsWeekCount
       );
 
-      // 2. Fetch Upcoming Tasks
-      const tasksRes = await safeQuery(
-        "SELECT * FROM tasks WHERE user_id = ? AND status = 'pending' ORDER BY due_date ASC LIMIT 4",
-        [userId]
-      );
-      const upcomingTasks = tasksRes.rows.map((t: any) => {
+      // 2. Format Upcoming Tasks
+      const upcomingTasks = taskRows.map((t: any) => {
         const d = new Date(t.due_date);
         return {
           id: t.id,
@@ -188,12 +316,8 @@ export const handleDashboardPageRoute = async (url: URL, request: Request, db: C
         };
       });
 
-      // 3. Fetch Pinned Resources
-      const notesRes = await safeQuery(
-        "SELECT id, title, content, created_at FROM notes WHERE author_id = ? ORDER BY created_at DESC LIMIT 4",
-        [userId]
-      );
-      const pinnedResources = notesRes.rows.map((n: any) => {
+      // 3. Format Pinned Resources
+      const pinnedResources = noteRows.map((n: any) => {
         let snippet = '';
         if (typeof n.content === 'string') {
           snippet = n.content.replace(/<[^>]+>/g, '').substring(0, 60);
@@ -212,13 +336,8 @@ export const handleDashboardPageRoute = async (url: URL, request: Request, db: C
         };
       });
 
-      // 4. Fetch/Generate AI Suggestions
-      const suggestionsRes = await safeQuery(
-        "SELECT * FROM ai_suggestions WHERE user_id = ? ORDER BY created_at DESC LIMIT 3",
-        [userId]
-      );
-
-      let aiSuggestions = suggestionsRes.rows.map((s: any) => ({
+      // 4. Format/Generate AI Suggestions
+      let aiSuggestions = suggestionRows.map((s: any) => ({
         id: s.id,
         title: s.title,
         reason: s.reason,
@@ -230,14 +349,8 @@ export const handleDashboardPageRoute = async (url: URL, request: Request, db: C
       if (aiSuggestions.length === 0) {
         const dynamicSuggestions: any[] = [];
 
-        // Check tasks due within 3 days
-        const threeDaysFromNow = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();
-        const dueTasksRes = await safeQuery(
-          "SELECT title, due_date FROM tasks WHERE user_id = ? AND status = 'pending' AND due_date <= ? ORDER BY due_date ASC LIMIT 1",
-          [userId, threeDaysFromNow]
-        );
-        if (dueTasksRes.rows.length > 0) {
-          const task = dueTasksRes.rows[0];
+        if (dueTaskRows.length > 0) {
+          const task = dueTaskRows[0];
           dynamicSuggestions.push({
             id: 'sugg-task',
             title: `Review "${task.title}"`,
@@ -248,17 +361,8 @@ export const handleDashboardPageRoute = async (url: URL, request: Request, db: C
           });
         }
 
-        // Check notes without flashcards
-        const noteWithoutFlashcardsRes = await safeQuery(
-          `SELECT n.id, n.title
-           FROM notes n
-           LEFT JOIN flashcards f ON n.id = f.note_id AND f.user_id = n.author_id
-           WHERE n.author_id = ? AND f.id IS NULL
-           LIMIT 1`,
-          [userId]
-        );
-        if (noteWithoutFlashcardsRes.rows.length > 0) {
-          const note = noteWithoutFlashcardsRes.rows[0];
+        if (noteWithoutFlashcardRows.length > 0) {
+          const note = noteWithoutFlashcardRows[0];
           dynamicSuggestions.push({
             id: 'sugg-note',
             title: `Generate Flashcards for "${note.title}"`,
@@ -269,7 +373,6 @@ export const handleDashboardPageRoute = async (url: URL, request: Request, db: C
           });
         }
 
-        // Check peer connections count
         if (connectionsCount < 5) {
           dynamicSuggestions.push({
             id: 'sugg-conn',

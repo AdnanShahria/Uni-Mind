@@ -26,38 +26,46 @@ export const handleAdminPanelRoute = async (
     if (url.pathname === '/api/admin/overview' && request.method === 'GET') {
       const sevenDaysAgo = new Date(Date.now() - 7 * 86400000).toISOString();
       const [
-        usersRes,
-        notesRes,
-        postsRes,
-        commsRes,
-        tasksRes,
-        examsRes,
-        quizzesRes,
-        pendingRepRes,
-        pendingMetaRes,
-        activeAnnRes,
-        studyMinsRes,
+        totalsRes,
         instRes,
         recentPostsRes,
         recentNotesRes,
         recentSessionsRes,
-      ] = await Promise.all([
-        db.execute("SELECT COUNT(*) AS count FROM users"),
-        db.execute("SELECT COUNT(*) AS count FROM notes"),
-        db.execute("SELECT COUNT(*) AS count FROM posts"),
-        db.execute("SELECT COUNT(*) AS count FROM communities"),
-        db.execute("SELECT COUNT(*) AS count FROM tasks"),
-        db.execute("SELECT COUNT(*) AS count FROM exam_papers"),
-        db.execute("SELECT COUNT(*) AS count FROM quiz_attempts"),
-        db.execute("SELECT COUNT(*) AS count FROM moderation_reports WHERE status = 'pending'"),
-        db.execute("SELECT COUNT(*) AS count FROM metadata_requests WHERE status = 'pending'"),
-        db.execute("SELECT COUNT(*) AS count FROM system_announcements WHERE is_active = 1"),
-        db.execute("SELECT COALESCE(SUM(duration_minutes), 0) AS total FROM study_sessions"),
-        db.execute("SELECT institution, COUNT(*) AS count FROM users GROUP BY institution ORDER BY count DESC LIMIT 8"),
-        db.execute({ sql: "SELECT created_at FROM posts WHERE created_at >= ?", args: [sevenDaysAgo] }),
-        db.execute("SELECT created_at FROM notes ORDER BY created_at DESC LIMIT 200"),
-        db.execute("SELECT created_at, duration_minutes FROM study_sessions ORDER BY created_at DESC LIMIT 200"),
+      ] = await db.batch([
+        {
+          sql: `SELECT
+                  (SELECT COUNT(*) FROM users) AS users,
+                  (SELECT COUNT(*) FROM notes) AS notes,
+                  (SELECT COUNT(*) FROM posts) AS posts,
+                  (SELECT COUNT(*) FROM communities) AS communities,
+                  (SELECT COUNT(*) FROM tasks) AS tasks,
+                  (SELECT COUNT(*) FROM exam_papers) AS exam_papers,
+                  (SELECT COUNT(*) FROM quiz_attempts) AS quiz_attempts,
+                  (SELECT COUNT(*) FROM moderation_reports WHERE status = 'pending') AS pendingReports,
+                  (SELECT COUNT(*) FROM metadata_requests WHERE status = 'pending') AS pendingMetadata,
+                  (SELECT COUNT(*) FROM system_announcements WHERE is_active = 1) AS activeAnnouncements,
+                  (SELECT COALESCE(SUM(duration_minutes), 0) FROM study_sessions) AS totalStudyMinutes`,
+          args: [],
+        },
+        {
+          sql: "SELECT institution, COUNT(*) AS count FROM users GROUP BY institution ORDER BY count DESC LIMIT 8",
+          args: [],
+        },
+        {
+          sql: "SELECT created_at FROM posts WHERE created_at >= ?",
+          args: [sevenDaysAgo],
+        },
+        {
+          sql: "SELECT created_at FROM notes ORDER BY created_at DESC LIMIT 200",
+          args: [],
+        },
+        {
+          sql: "SELECT created_at, duration_minutes FROM study_sessions ORDER BY created_at DESC LIMIT 200",
+          args: [],
+        },
       ]);
+
+      const totalsRow = totalsRes?.rows?.[0] || {};
 
       // Build 7-day activity series
       const dayBuckets = new Map<string, { date: string; label: string; posts: number; notes: number; studyMinutes: number }>();
@@ -67,20 +75,20 @@ export const handleAdminPanelRoute = async (
         const label = d.toLocaleDateString('en-US', { weekday: 'short' });
         dayBuckets.set(key, { date: key, label, posts: 0, notes: 0, studyMinutes: 0 });
       }
-      for (const r of recentPostsRes.rows || []) {
+      for (const r of recentPostsRes?.rows || []) {
         const k = String(r.created_at || '').slice(0, 10);
         if (dayBuckets.has(k)) dayBuckets.get(k)!.posts++;
       }
-      for (const r of recentNotesRes.rows || []) {
+      for (const r of recentNotesRes?.rows || []) {
         const k = String(r.created_at || '').slice(0, 10);
         if (dayBuckets.has(k)) dayBuckets.get(k)!.notes++;
       }
-      for (const r of recentSessionsRes.rows || []) {
+      for (const r of recentSessionsRes?.rows || []) {
         const k = String(r.created_at || '').slice(0, 10);
         if (dayBuckets.has(k)) dayBuckets.get(k)!.studyMinutes += Number(r.duration_minutes || 0);
       }
 
-      const institutions = (instRes.rows || []).map((r: any) => ({
+      const institutions = (instRes?.rows || []).map((r: any) => ({
         name: String(r.institution || 'Unknown').split(' | ')[0],
         count: Number(r.count || 0),
       }));
@@ -89,17 +97,17 @@ export const handleAdminPanelRoute = async (
         success: true,
         data: {
           totals: {
-            users: Number(usersRes.rows[0]?.count || 0),
-            notes: Number(notesRes.rows[0]?.count || 0),
-            posts: Number(postsRes.rows[0]?.count || 0),
-            communities: Number(commsRes.rows[0]?.count || 0),
-            tasks: Number(tasksRes.rows[0]?.count || 0),
-            exam_papers: Number(examsRes.rows[0]?.count || 0),
-            quiz_attempts: Number(quizzesRes.rows[0]?.count || 0),
-            pendingReports: Number(pendingRepRes.rows[0]?.count || 0),
-            pendingMetadata: Number(pendingMetaRes.rows[0]?.count || 0),
-            activeAnnouncements: Number(activeAnnRes.rows[0]?.count || 0),
-            totalStudyMinutes: Number(studyMinsRes.rows[0]?.total || 0),
+            users: Number(totalsRow.users || 0),
+            notes: Number(totalsRow.notes || 0),
+            posts: Number(totalsRow.posts || 0),
+            communities: Number(totalsRow.communities || 0),
+            tasks: Number(totalsRow.tasks || 0),
+            exam_papers: Number(totalsRow.exam_papers || 0),
+            quiz_attempts: Number(totalsRow.quiz_attempts || 0),
+            pendingReports: Number(totalsRow.pendingReports || 0),
+            pendingMetadata: Number(totalsRow.pendingMetadata || 0),
+            activeAnnouncements: Number(totalsRow.activeAnnouncements || 0),
+            totalStudyMinutes: Number(totalsRow.totalStudyMinutes || 0),
           },
           activitySeries: Array.from(dayBuckets.values()),
           institutions,

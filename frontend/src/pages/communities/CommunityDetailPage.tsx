@@ -58,6 +58,12 @@ export const CommunityDetailPage = () => {
       }
       setUserId(user.id);
 
+      if (!id) {
+        toast.error('Community not found');
+        navigate('/app/communities');
+        return;
+      }
+
       const token = localStorage.getItem('unimind_token');
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
@@ -66,94 +72,51 @@ export const CommunityDetailPage = () => {
         headers['Authorization'] = `Bearer ${token}`;
       }
 
-      // 1. Fetch community details
-      const { data: comms, error } = await turso
-        .from('communities')
-        .select('*')
-        .eq('id', id);
+      const res = await fetch(`/api/communities/${encodeURIComponent(id)}/bundle`, { headers });
+      const json = await res.json().catch(() => ({}));
 
-      if (error || !comms || comms.length === 0) {
+      if (res.status === 404 || (!res.ok && !json.data && !json.community)) {
         toast.error('Community not found');
         navigate('/app/communities');
         return;
       }
-      const c = comms[0];
+      if (!res.ok || json.error) {
+        throw new Error(json.error || `Failed to load community bundle (${res.status})`);
+      }
+
+      const bundle = json.data || json;
+      const c = bundle.community;
+      if (!c) {
+        toast.error('Community not found');
+        navigate('/app/communities');
+        return;
+      }
+
       setCommunity(c);
       setEditName(c.name);
       setEditDesc(c.description || '');
       setEditVisibility(c.visibility || 'public');
       setEditIcon(c.icon || '📚');
 
-      // 2. Fetch user role/membership
-      const { data: membership } = await turso
-        .from('community_members')
-        .select('*')
-        .eq('community_id', id)
-        .eq('user_id', user.id);
+      setUserRole(bundle.myRole ?? bundle.my_role ?? bundle.userRole ?? bundle.user_role ?? null);
 
-      if (membership && membership.length > 0) {
-        setUserRole(membership[0].role);
-      } else {
-        setUserRole(null);
-      }
+      const rawPosts = Array.isArray(bundle.posts) ? bundle.posts : [];
+      const enrichedPosts = rawPosts.map((p: any) => ({
+        ...p,
+        author_name: p.author_name || p.users?.name || 'Scholar',
+        author_avatar: p.author_avatar || p.author_avatar_url || p.users?.avatar_url || null,
+      }));
+      setPosts(enrichedPosts);
 
-      // 3. Fetch community posts via dynamic API
-      const postsRes = await fetch(`/api/dynamic/posts?eq_community_id=${id}&order=created_at&dir=desc`, { headers });
-      const postsJson = await postsRes.json();
-      if (postsJson.success) {
-        // Enrich posts with author info
-        const rawPosts = postsJson.data || [];
-        const authorIds = [...new Set(rawPosts.map((p: any) => p.author_id))];
-        let usersMap: Record<string, any> = {};
-        if (authorIds.length > 0) {
-          try {
-            const usersRes = await fetch(`/api/dynamic/users`, { headers });
-            const usersJson = await usersRes.json();
-            if (usersJson.success && usersJson.data) {
-              usersJson.data.forEach((u: any) => { usersMap[u.id] = u; });
-            }
-          } catch { /* ignore user fetch errors */ }
-        }
-        const enrichedPosts = rawPosts.map((p: any) => {
-          const author = usersMap[p.author_id];
-          return {
-            ...p,
-            author_name: author?.name || 'Scholar',
-            author_avatar: author?.avatar_url || null,
-          };
-        });
-        setPosts(enrichedPosts);
-      }
-
-      // 4. Fetch community members roster via dynamic API
-      const membersRes = await fetch(`/api/dynamic/community_members?eq_community_id=${id}`, { headers });
-      const membersJson = await membersRes.json();
-      if (membersJson.success) {
-        const rawMembers = membersJson.data || [];
-        // Enrich members with user profile data
-        const memberUserIds = rawMembers.map((m: any) => m.user_id);
-        let memberUsersMap: Record<string, any> = {};
-        if (memberUserIds.length > 0) {
-          try {
-            const usersRes = await fetch(`/api/dynamic/users`, { headers });
-            const usersJson = await usersRes.json();
-            if (usersJson.success && usersJson.data) {
-              usersJson.data.forEach((u: any) => { memberUsersMap[u.id] = u; });
-            }
-          } catch { /* ignore */ }
-        }
-        const enrichedMembers = rawMembers.map((m: any) => {
-          const u = memberUsersMap[m.user_id];
-          return {
-            ...m,
-            name: u?.name || 'Scholar',
-            avatar_url: u?.avatar_url || null,
-            major: u?.major || '',
-            institution: u?.institution || '',
-          };
-        });
-        setMembers(enrichedMembers);
-      }
+      const rawMembers = Array.isArray(bundle.members) ? bundle.members : [];
+      const enrichedMembers = rawMembers.map((m: any) => ({
+        ...m,
+        name: m.name || m.user_name || 'Scholar',
+        avatar_url: m.avatar_url || m.user_avatar_url || null,
+        major: m.major || '',
+        institution: m.institution || '',
+      }));
+      setMembers(enrichedMembers);
     } catch (err: any) {
       console.error(err);
       toast.error('Failed to load community details');
@@ -250,30 +213,14 @@ export const CommunityDetailPage = () => {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const res = await fetch(`/api/dynamic/post_comments?eq_post_id=${postId}&order=created_at&dir=asc`, { headers });
-      const json = await res.json();
-      if (json.success) {
-        // Enrich comments with author info
-        const rawComments = json.data || [];
-        let usersMap: Record<string, any> = {};
-        const authorIds = [...new Set(rawComments.map((c: any) => c.author_id))];
-        if (authorIds.length > 0) {
-          try {
-            const usersRes = await fetch(`/api/dynamic/users`, { headers });
-            const usersJson = await usersRes.json();
-            if (usersJson.success && usersJson.data) {
-              usersJson.data.forEach((u: any) => { usersMap[u.id] = u; });
-            }
-          } catch { /* ignore */ }
-        }
-        const enrichedComments = rawComments.map((c: any) => {
-          const author = usersMap[c.author_id];
-          return {
-            ...c,
-            author_name: author?.name || 'Scholar',
-            author_avatar: author?.avatar_url || null,
-          };
-        });
+      const res = await fetch(`/api/post-comments?post_id=${encodeURIComponent(postId)}`, { headers });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success && Array.isArray(json.data)) {
+        const enrichedComments = json.data.map((c: any) => ({
+          ...c,
+          author_name: c.author_name || c.users?.name || 'Scholar',
+          author_avatar: c.author_avatar || c.author_avatar_url || c.users?.avatar_url || null,
+        }));
         setPostComments(prev => ({ ...prev, [postId]: enrichedComments }));
       }
       setActiveCommentsPostId(postId);
@@ -308,22 +255,14 @@ export const CommunityDetailPage = () => {
       const hdr: Record<string, string> = { 'Content-Type': 'application/json' };
       if (token2) hdr['Authorization'] = `Bearer ${token2}`;
 
-      const res = await fetch(`/api/dynamic/post_comments?eq_post_id=${postId}&order=created_at&dir=asc`, { headers: hdr });
-      const json = await res.json();
-      if (json.success) {
-        const rawComments = json.data || [];
-        let usersMap: Record<string, any> = {};
-        try {
-          const usersRes = await fetch(`/api/dynamic/users`, { headers: hdr });
-          const usersJson = await usersRes.json();
-          if (usersJson.success && usersJson.data) {
-            usersJson.data.forEach((u: any) => { usersMap[u.id] = u; });
-          }
-        } catch { /* ignore */ }
-        const enrichedComments = rawComments.map((c: any) => {
-          const author = usersMap[c.author_id];
-          return { ...c, author_name: author?.name || 'Scholar', author_avatar: author?.avatar_url || null };
-        });
+      const res = await fetch(`/api/post-comments?post_id=${encodeURIComponent(postId)}`, { headers: hdr });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success && Array.isArray(json.data)) {
+        const enrichedComments = json.data.map((c: any) => ({
+          ...c,
+          author_name: c.author_name || c.users?.name || 'Scholar',
+          author_avatar: c.author_avatar || c.author_avatar_url || c.users?.avatar_url || null,
+        }));
         setPostComments(prev => ({ ...prev, [postId]: enrichedComments }));
       }
     } catch (err) {

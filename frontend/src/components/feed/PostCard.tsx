@@ -34,17 +34,22 @@ export const PostCard = ({ post, index, currentUser }: PostCardProps) => {
   const authorRole = post.users?.role || 'Researcher';
   const initial = authorName[0] || 'U';
 
-  const [likesCount, setLikesCount] = useState(0);
-  const [isLiked, setIsLiked] = useState(false);
+  const hasAggregates = post.likes_count !== undefined;
+
+  const [likesCount, setLikesCount] = useState<number>(hasAggregates ? Number(post.likes_count || 0) : 0);
+  const [isLiked, setIsLiked] = useState<boolean>(hasAggregates ? Boolean(post.is_liked) : false);
 
   const [showComments, setShowComments] = useState(false);
   const [comments, setComments] = useState<any[]>([]);
+  const [commentsCount, setCommentsCount] = useState<number>(hasAggregates ? Number(post.comments_count || 0) : 0);
+  const [commentsLoaded, setCommentsLoaded] = useState(false);
+  const [isLoadingComments, setIsLoadingComments] = useState(false);
   const [newComment, setNewComment] = useState('');
 
-  const [sharesCount, setSharesCount] = useState(0);
+  const [sharesCount, setSharesCount] = useState<number>(hasAggregates ? Number(post.shares_count || 0) : 0);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
 
-  const [currentUserAvatar, setCurrentUserAvatar] = useState<string | null>(null);
+  const currentUserAvatar: string | null = currentUser?.user_metadata?.avatar_url || null;
   const [commentPhoto, setCommentPhoto] = useState<File | null>(null);
   const [commentPhotoPreview, setCommentPhotoPreview] = useState<string | null>(null);
   const commentPhotoInputRef = useRef<HTMLInputElement>(null);
@@ -63,9 +68,16 @@ export const PostCard = ({ post, index, currentUser }: PostCardProps) => {
   }, []);
 
   useEffect(() => {
-    fetchInteractions();
+    if (hasAggregates) {
+      setLikesCount(Number(post.likes_count || 0));
+      setIsLiked(Boolean(post.is_liked));
+      setCommentsCount(Number(post.comments_count || 0));
+      setSharesCount(Number(post.shares_count || 0));
+    } else {
+      fetchInteractions();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [post.id, currentUser]);
+  }, [post.id, currentUser, hasAggregates, post.likes_count, post.is_liked, post.comments_count, post.shares_count]);
 
   const fetchInteractions = async () => {
     const { count: likes } = await turso
@@ -82,38 +94,13 @@ export const PostCard = ({ post, index, currentUser }: PostCardProps) => {
         .eq('user_id', currentUser.id)
         .maybeSingle();
       setIsLiked(!!userLike);
-
-      const { data: profile } = await turso
-        .from('users')
-        .select('avatar_url')
-        .eq('id', currentUser.id)
-        .maybeSingle();
-      if (profile) {
-        setCurrentUserAvatar(profile.avatar_url);
-      }
     }
 
-    const { data: commentsData } = await turso
+    const { count: commentTotal } = await turso
       .from('post_comments')
-      .select('*')
-      .eq('post_id', post.id)
-      .order('created_at', { ascending: true });
-
-    if (commentsData && commentsData.length > 0) {
-      const commentsWithUsers = await Promise.all(
-        commentsData.map(async (comment: any) => {
-          const { data: userData } = await turso
-            .from('users')
-            .select('name, avatar_url')
-            .eq('id', comment.author_id)
-            .maybeSingle();
-          return { ...comment, users: userData || null };
-        })
-      );
-      setComments(commentsWithUsers);
-    } else {
-      setComments([]);
-    }
+      .select('*', { count: 'exact', head: true })
+      .eq('post_id', post.id);
+    setCommentsCount(commentTotal || 0);
 
     const { count: shares } = await turso
       .from('post_shares')
@@ -122,12 +109,49 @@ export const PostCard = ({ post, index, currentUser }: PostCardProps) => {
     setSharesCount(shares || 0);
   };
 
+  const loadComments = async () => {
+    if (commentsLoaded || isLoadingComments) return;
+    setIsLoadingComments(true);
+    try {
+      const token = localStorage.getItem('unimind_token');
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const res = await fetch(`/api/post-comments?post_id=${encodeURIComponent(post.id)}`, { headers });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success && Array.isArray(json.data)) {
+        const mapped = json.data.map((comment: any) => ({
+          ...comment,
+          users: comment.users || {
+            name: comment.author_name || 'Unknown Scholar',
+            avatar_url: comment.author_avatar_url || null,
+          },
+        }));
+        setComments(mapped);
+        setCommentsCount(mapped.length);
+        setCommentsLoaded(true);
+      }
+    } catch (err) {
+      console.error('Error loading comments:', err);
+    } finally {
+      setIsLoadingComments(false);
+    }
+  };
+
+  const handleToggleComments = () => {
+    const next = !showComments;
+    setShowComments(next);
+    if (next && !commentsLoaded) {
+      loadComments();
+    }
+  };
+
   const handleLike = async () => {
     if (!currentUser) return;
 
     if (isLiked) {
       setIsLiked(false);
-      setLikesCount((prev) => prev - 1);
+      setLikesCount((prev) => Math.max(0, prev - 1));
       await turso.from('post_likes').delete().eq('post_id', post.id).eq('user_id', currentUser.id);
     } else {
       setIsLiked(true);
@@ -187,7 +211,9 @@ export const PostCard = ({ post, index, currentUser }: PostCardProps) => {
           avatar_url: currentUserAvatar || currentUser.user_metadata?.avatar_url,
         },
       };
-      setComments([...comments, newCommentData]);
+      setComments((prev) => [...prev, newCommentData]);
+      setCommentsCount((prev) => prev + 1);
+      setCommentsLoaded(true);
       setNewComment('');
       setCommentPhoto(null);
       setCommentPhotoPreview(null);
@@ -507,7 +533,7 @@ export const PostCard = ({ post, index, currentUser }: PostCardProps) => {
             </button>
             <button
               type="button"
-              onClick={() => setShowComments(!showComments)}
+              onClick={handleToggleComments}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors text-xs font-medium font-poppins tabular-nums ${
                 showComments
                   ? 'text-primary bg-primary/10'
@@ -515,7 +541,7 @@ export const PostCard = ({ post, index, currentUser }: PostCardProps) => {
               }`}
             >
               <MessageSquare className="w-4 h-4" />
-              <span>{comments.length}</span>
+              <span>{commentsCount}</span>
             </button>
             <button
               type="button"
@@ -546,7 +572,11 @@ export const PostCard = ({ post, index, currentUser }: PostCardProps) => {
               transition={{ duration: 0.2 }}
               className="overflow-hidden mt-3.5 pt-3.5 border-t border-[var(--border-subtle)]"
             >
-              {comments.length > 0 && (
+              {isLoadingComments && comments.length === 0 ? (
+                <div className="py-4 text-center text-xs text-[var(--text-muted)] font-poppins">
+                  Loading comments...
+                </div>
+              ) : comments.length > 0 && (
                 <div className="space-y-3 mb-4">
                   {comments.map((comment: any) => (
                     <div key={comment.id} className="flex gap-2.5">

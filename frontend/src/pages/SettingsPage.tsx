@@ -122,47 +122,55 @@ export const SettingsPage = () => {
         data: { user },
       } = await turso.auth.getUser();
       if (user) {
-        const { data: profileData } = await turso
-          .from('users')
-          .select('*')
-          .eq('id', user.id)
-          .single();
+        try {
+          const token = localStorage.getItem('unimind_token');
+          const headers: Record<string, string> = {};
+          if (token) headers['Authorization'] = `Bearer ${token}`;
 
-        setUserProfile({
-          id: user.id,
-          name: profileData?.name || user.user_metadata?.name || 'Scholar',
-          email: user.email,
-          session: user.user_metadata?.session || 'No Session Set',
-          initial: (profileData?.name || user.user_metadata?.name || 'S')[0].toUpperCase(),
-          role: profileData?.role || user.user_metadata?.role || 'Academic',
-          bio: profileData?.bio,
-          relationship_status: profileData?.relationship_status,
-          graduations: profileData?.graduations || [],
-        });
+          const res = await fetch('/api/settings/summary', { headers });
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok || json.error) {
+            console.error('Failed to load settings summary:', json.error || res.status);
+            return;
+          }
 
-        const { count: postCount } = await turso
-          .from('posts')
-          .select('*', { count: 'exact', head: true })
-          .eq('author_id', user.id);
-        const { count: likeCount } = await turso
-          .from('post_likes')
-          .select('*', { count: 'exact', head: true })
-          .eq('user_id', user.id);
-        const { count: commentCount } = await turso
-          .from('post_comments')
-          .select('*', { count: 'exact', head: true })
-          .eq('author_id', user.id);
-        const { count: shareCount } = await turso
-          .from('post_shares')
-          .select('*', { count: 'exact', head: true })
-          .eq('user_id', user.id);
+          const summary = json.data || json;
+          const profileData = summary.profile || summary.user || null;
+          const counts = summary.counts || summary.stats || summary;
 
-        setPostStats({
-          posts: postCount || 0,
-          likes: likeCount || 0,
-          comments: commentCount || 0,
-          shares: shareCount || 0,
-        });
+          let graduations: string[] = [];
+          if (Array.isArray(profileData?.graduations)) {
+            graduations = profileData.graduations;
+          } else if (typeof profileData?.graduations === 'string' && profileData.graduations.trim()) {
+            try {
+              const parsed = JSON.parse(profileData.graduations);
+              graduations = Array.isArray(parsed) ? parsed : [];
+            } catch {
+              graduations = [];
+            }
+          }
+
+          setUserProfile({
+            id: user.id,
+            name: profileData?.name || user.user_metadata?.name || 'Scholar',
+            email: profileData?.email || user.email,
+            session: profileData?.session || user.user_metadata?.session || 'No Session Set',
+            initial: (profileData?.name || user.user_metadata?.name || 'S')[0].toUpperCase(),
+            role: profileData?.role || user.user_metadata?.role || 'Academic',
+            bio: profileData?.bio,
+            relationship_status: profileData?.relationship_status,
+            graduations,
+          });
+
+          setPostStats({
+            posts: Number(counts?.posts ?? counts?.post_count ?? 0),
+            likes: Number(counts?.likes ?? counts?.like_count ?? 0),
+            comments: Number(counts?.comments ?? counts?.comment_count ?? 0),
+            shares: Number(counts?.shares ?? counts?.share_count ?? 0),
+          });
+        } catch (err) {
+          console.error('Error loading settings summary:', err);
+        }
       }
     };
     fetchUserAndStats();

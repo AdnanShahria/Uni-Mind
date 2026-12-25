@@ -15,6 +15,8 @@ interface Announcement {
 }
 
 const DISMISSED_KEY = 'unimind_dismissed_announcements';
+const ANNOUNCEMENTS_CACHE_TTL = 60_000; // 60 seconds
+let announcementsCache: { data: Announcement[]; ts: number } | null = null;
 
 const getDismissedIds = (): string[] => {
   try {
@@ -58,7 +60,11 @@ const AppLayoutInner = () => {
 
   useEffect(() => {
     let active = true;
-    const fetchAnnouncements = async () => {
+    const fetchAnnouncements = async (force = false) => {
+      if (!force && announcementsCache && Date.now() - announcementsCache.ts < ANNOUNCEMENTS_CACHE_TTL) {
+        if (active) setAnnouncements(announcementsCache.data);
+        return;
+      }
       try {
         const token = localStorage.getItem('unimind_token');
         const headers: Record<string, string> = {};
@@ -76,14 +82,23 @@ const AppLayoutInner = () => {
               : json?.id
                 ? [json]
                 : [];
+        announcementsCache = { data: list, ts: Date.now() };
         if (active) setAnnouncements(list);
       } catch {
         // Silently ignore if endpoint unavailable
       }
     };
     fetchAnnouncements();
+
+    const handleRefresh = () => {
+      announcementsCache = null;
+      fetchAnnouncements(true);
+    };
+    window.addEventListener('unimind:announcements-updated', handleRefresh);
+
     return () => {
       active = false;
+      window.removeEventListener('unimind:announcements-updated', handleRefresh);
     };
   }, []);
 

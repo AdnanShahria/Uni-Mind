@@ -20,6 +20,7 @@ export const FeedPage = () => {
   const [posts, setPosts] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
+  const [connectionsLoaded, setConnectionsLoaded] = useState(false);
   const [activeTab, setActiveTab] = useState('For You');
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [reportTarget, setReportTarget] = useState<any | null>(null);
@@ -78,13 +79,18 @@ export const FeedPage = () => {
         if (profile && profile.avatar_url) {
           user.user_metadata = { ...user.user_metadata, avatar_url: profile.avatar_url };
         }
-        fetchConnections(user.id);
       }
       setCurrentUser(user);
     };
     getUser();
     fetchPosts();
-  }, [fetchConnections]);
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'Following' && currentUser?.id && !connectionsLoaded) {
+      fetchConnections(currentUser.id).then(() => setConnectionsLoaded(true));
+    }
+  }, [activeTab, currentUser?.id, connectionsLoaded, fetchConnections]);
 
   const handleSubmitReport = async () => {
     if (!reportTarget) return;

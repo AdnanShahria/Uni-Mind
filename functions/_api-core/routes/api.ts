@@ -1,19 +1,38 @@
-import { generateUUID, requireAuth, jsonResponse, corsHeaders } from '../utils';
+import { generateUUID, requireAuth, jsonResponse, corsHeaders, getJwtSecret, verifyToken } from '../utils';
 
 import type { Env } from '../index';
 
 export async function handleApiRoutes(url: URL, request: Request, db: any, env: Env): Promise<Response | null> {
   if (url.pathname === "/api/feed" && request.method === "GET") {
     try {
+      let userId = "";
+      try {
+        const secret = getJwtSecret(env);
+        const payload = await verifyToken(request, secret);
+        if (payload?.userId) userId = String(payload.userId);
+      } catch {
+        userId = "";
+      }
+
       if (db) {
-        const result = await db.execute(`
-          SELECT p.*, u.name as author_name, u.role as author_role, u.avatar_url as author_avatar_url 
-          FROM posts p
-          JOIN users u ON p.author_id = u.id
-          ORDER BY p.created_at DESC
-          LIMIT 10
-        `);
-        
+        const result = await db.execute({
+          sql: `
+            SELECT p.*,
+                   u.name AS author_name,
+                   u.role AS author_role,
+                   u.avatar_url AS author_avatar_url,
+                   (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id) AS likes_count,
+                   CASE WHEN EXISTS(SELECT 1 FROM post_likes pl2 WHERE pl2.post_id = p.id AND pl2.user_id = ?) THEN 1 ELSE 0 END AS is_liked,
+                   (SELECT COUNT(*) FROM post_comments pc WHERE pc.post_id = p.id) AS comments_count,
+                   (SELECT COUNT(*) FROM post_shares ps WHERE ps.post_id = p.id) AS shares_count
+            FROM posts p
+            LEFT JOIN users u ON p.author_id = u.id
+            ORDER BY p.created_at DESC
+            LIMIT 25
+          `,
+          args: [userId],
+        });
+
         if (result.rows.length > 0) {
           return new Response(JSON.stringify({ success: true, data: result.rows }), {
             status: 200,
@@ -21,7 +40,7 @@ export async function handleApiRoutes(url: URL, request: Request, db: any, env: 
           });
         }
       }
-      
+
       const mockFeed = [
         {
           id: generateUUID(),
@@ -42,6 +61,35 @@ export async function handleApiRoutes(url: URL, request: Request, db: any, env: 
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" }
       });
+    }
+  }
+
+  const postCommentsAliasMatch = url.pathname.match(/^\/api\/posts\/([^/]+)\/comments$/);
+  if ((url.pathname === "/api/post-comments" || postCommentsAliasMatch) && request.method === "GET") {
+    const postId = postCommentsAliasMatch
+      ? decodeURIComponent(postCommentsAliasMatch[1]).trim()
+      : (url.searchParams.get("post_id") || "").trim();
+
+    if (!postId) {
+      return jsonResponse({ error: "post_id is required" }, 400);
+    }
+
+    if (!db) {
+      return jsonResponse({ success: true, data: [] });
+    }
+
+    try {
+      const res = await db.execute({
+        sql: `SELECT c.*, u.name AS author_name, u.role AS author_role, u.avatar_url AS author_avatar_url
+              FROM post_comments c
+              LEFT JOIN users u ON c.author_id = u.id
+              WHERE c.post_id = ?
+              ORDER BY c.created_at ASC`,
+        args: [postId],
+      });
+      return jsonResponse({ success: true, data: res.rows });
+    } catch (err: any) {
+      return jsonResponse({ error: err.message || "Internal Server Error" }, 500);
     }
   }
 

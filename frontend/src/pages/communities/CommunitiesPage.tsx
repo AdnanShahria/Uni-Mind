@@ -18,19 +18,27 @@ export const CommunitiesPage = () => {
 
   const fetchCommunities = async () => {
     setIsLoading(true);
-    const { data: { user } } = await turso.auth.getUser();
+    try {
+      const token = localStorage.getItem('unimind_token');
+      const headers: Record<string, string> = {};
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
 
-    const { data } = await turso
-      .from('communities')
-      .select('*')
-      .order('created_at', { ascending: false });
+      const res = await fetch('/api/communities/list', { headers });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json.error) {
+        throw new Error(json.error || `Failed to load communities (${res.status})`);
+      }
 
-    const { data: memberData } = user ? await turso
-      .from('community_members')
-      .select('community_id, role')
-      .eq('user_id', user.id) : { data: null };
+      const data: any[] = Array.isArray(json.data)
+        ? json.data
+        : Array.isArray(json.communities)
+          ? json.communities
+          : Array.isArray(json)
+            ? json
+            : [];
 
-    if (data) {
       setDbCommunities(data.map((c: any, i: number) => {
         const colors = [
           { color: 'from-blue-500/15 to-cyan-500/10', border: 'border-blue-500/20', icon: '⚛️' },
@@ -40,9 +48,9 @@ export const CommunitiesPage = () => {
         ];
         const style = colors[i % colors.length];
 
-        const membersCount = 1;
-        const postsCount = 0;
-        const myMembership = memberData?.find((m: any) => m.community_id === c.id);
+        const membersCount = Number(c.members_count ?? c.membersCount ?? 0);
+        const postsCount = Number(c.posts_count ?? c.postsCount ?? 0);
+        const myRole = c.my_role ?? c.myRole ?? null;
 
         return {
           id: c.id,
@@ -53,17 +61,21 @@ export const CommunitiesPage = () => {
           logo_url: c.logo_url || null,
           uni_name: c.uni_name || null,
           sessions: c.sessions || null,
-          myRole: myMembership ? myMembership.role : null,
+          myRole,
           members: membersCount,
           posts: postsCount.toString(),
-          active: Math.max(1, Math.floor(membersCount / 3)),
+          active: membersCount > 0 ? Math.max(1, Math.floor(membersCount / 3)) : 0,
           color: style.color,
           border: style.border,
           icon: c.type === 'Batch' ? '💻' : c.type === 'Research Group' ? '🔬' : style.icon,
         };
       }));
+    } catch (err) {
+      console.error('Error loading communities:', err);
+      toast.error('Failed to load communities');
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   };
 
   const handleJoin = async (communityId: string) => {
