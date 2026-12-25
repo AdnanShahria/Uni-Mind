@@ -8,6 +8,7 @@ export interface DbExecuteResult {
 
 export interface DbAdapter {
   execute: (stmt: string | { sql: string; args?: any[] }) => Promise<DbExecuteResult>;
+  batch: (stmts: (string | { sql: string; args?: any[] })[]) => Promise<DbExecuteResult[]>;
 }
 
 const ensuredByUrl = new Map<string, Promise<boolean>>();
@@ -360,7 +361,8 @@ const SCHEMA_INDEXES_SQL: string[] = [
 
 /**
  * Isolate-cached idempotent schema self-healing migration.
- * Ensures all v2/optional tables, columns, and indexes exist on older Turso databases.
+ * Uses db.batch() + sqlite_master DDL inspection so total Cloudflare Workers
+ * subrequests stay <= 4 (well under the 50 subrequest limit).
  */
 export async function ensureSchemaReady(db: DbAdapter | null, dbUrl?: string): Promise<boolean> {
   if (!db) return false;
@@ -370,35 +372,57 @@ export async function ensureSchemaReady(db: DbAdapter | null, dbUrl?: string): P
 
   const promise = (async (): Promise<boolean> => {
     try {
-      for (const sql of SCHEMA_TABLES_SQL) {
-        await db.execute(sql);
+      // 1. Create all v2/optional tables in ONE batched subrequest
+      await db.batch(SCHEMA_TABLES_SQL);
+
+      // 2. Inspect existing table schemas in ONE SELECT subrequest and queue only missing columns
+      const schemaRes = await db.execute(
+        "SELECT name, sql FROM sqlite_master WHERE type = 'table' AND sql IS NOT NULL"
+      );
+      const tableDdlMap = new Map<string, string>();
+      for (const row of schemaRes.rows || []) {
+        if (row?.name && row?.sql) {
+          tableDdlMap.set(String(row.name).toLowerCase(), String(row.sql).toLowerCase());
+        }
       }
 
+      const missingAlters: string[] = [];
       for (const sql of SCHEMA_ALTERS_SQL) {
-        try {
-          await db.execute(sql);
-        } catch (err: any) {
-          const msg = String(err?.message || err || "");
-          if (/duplicate column|already exists/i.test(msg)) {
-            continue;
-          }
-          if (/no such table/i.test(msg)) {
-            console.warn(`[ensureSchemaReady] Skipping alter (${msg}): ${sql}`);
-            continue;
-          }
-          console.warn(`[ensureSchemaReady] Alter warning (${msg}): ${sql}`);
+        const match = sql.match(/ALTER\s+TABLE\s+(\w+)\s+ADD\s+COLUMN\s+(\w+)/i);
+        if (!match) continue;
+        const tableName = match[1].toLowerCase();
+        const colName = match[2].toLowerCase();
+        const ddl = tableDdlMap.get(tableName);
+        if (!ddl) continue; // base table doesn't exist yet
+        const colRegex = new RegExp(`(?:^|[,(\\s\`"\\[])${colName}(?:[\\s\`"\\]])`, "i");
+        if (!colRegex.test(ddl)) {
+          missingAlters.push(sql);
         }
       }
 
-      for (const sql of SCHEMA_INDEXES_SQL) {
+      if (missingAlters.length > 0) {
         try {
-          await db.execute(sql);
-        } catch (err: any) {
-          const msg = String(err?.message || err || "");
-          if (!/already exists/i.test(msg)) {
-            console.warn(`[ensureSchemaReady] Index warning (${msg}): ${sql}`);
+          await db.batch(missingAlters);
+        } catch {
+          // Safe individual fallback if one alter encounters a dialect/duplicate quirk
+          for (const sql of missingAlters) {
+            try {
+              await db.execute(sql);
+            } catch (err: any) {
+              const msg = String(err?.message || err || "");
+              if (!/duplicate column|already exists|no such table/i.test(msg)) {
+                console.warn(`[ensureSchemaReady] Alter warning (${msg}): ${sql}`);
+              }
+            }
           }
         }
+      }
+
+      // 3. Create all indexes in ONE batched subrequest
+      try {
+        await db.batch(SCHEMA_INDEXES_SQL);
+      } catch (err: any) {
+        console.warn("[ensureSchemaReady] Index batch warning:", err?.message || err);
       }
 
       return true;
@@ -457,13 +481,65 @@ export function getDbClient(env: Env): DbAdapter | null {
           rowsAffected: Number(data.rowsAffected || 0),
         };
       },
+      async batch(stmts: (string | { sql: string; args?: any[] })[]): Promise<DbExecuteResult[]> {
+        if (!stmts.length) return [];
+        const statements = stmts.map((s) =>
+          typeof s === "string"
+            ? { sql: s, args: [] }
+            : { sql: s.sql, args: normalizeArgs(s.args || []) }
+        );
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${authToken}`,
+          },
+          body: JSON.stringify({ statements }),
+        });
+        const data: any = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) {
+          throw new Error(data.error || `Local DB bridge batch error (${res.status})`);
+        }
+        return Array.isArray(data.results)
+          ? data.results.map((r: any) => ({
+              rows: Array.isArray(r.rows) ? r.rows : [],
+              rowsAffected: Number(r.rowsAffected || 0),
+            }))
+          : [];
+      },
     };
   }
 
   if (!env.TURSO_AUTH_TOKEN) return null;
 
-  return createClient({
+  const client = createClient({
     url,
     authToken: env.TURSO_AUTH_TOKEN,
-  }) as unknown as DbAdapter;
+  });
+
+  return {
+    async execute(stmtOrObj: string | { sql: string; args?: any[] }): Promise<DbExecuteResult> {
+      const stmt = typeof stmtOrObj === "string"
+        ? stmtOrObj
+        : { sql: stmtOrObj.sql, args: normalizeArgs(stmtOrObj.args || []) };
+      const res = await client.execute(stmt as any);
+      return {
+        rows: (res.rows || []).map((r: any) => ({ ...r })),
+        rowsAffected: Number(res.rowsAffected || 0),
+      };
+    },
+    async batch(stmts: (string | { sql: string; args?: any[] })[]): Promise<DbExecuteResult[]> {
+      if (!stmts.length) return [];
+      const normalized = stmts.map((s) =>
+        typeof s === "string"
+          ? s
+          : { sql: s.sql, args: normalizeArgs(s.args || []) }
+      );
+      const results = await client.batch(normalized as any, "deferred");
+      return results.map((res: any) => ({
+        rows: (res.rows || []).map((r: any) => ({ ...r })),
+        rowsAffected: Number(res.rowsAffected || 0),
+      }));
+    },
+  };
 }

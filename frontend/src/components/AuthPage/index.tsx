@@ -168,21 +168,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     };
   }, []);
 
+  // Only advance the visual progress step — NEVER flip status to 'success' from a timer!
   useEffect(() => {
-    let interval: any;
-    if (status === 'loading') {
-      interval = setInterval(() => {
-        setLoadingStep((prev) => {
-          if (prev < loadingSteps.length - 1) {
-            return prev + 1;
-          } else {
-            clearInterval(interval);
-            setStatus('success');
-            return prev;
-          }
-        });
-      }, 700);
-    }
+    if (status !== 'loading') return;
+    const interval = setInterval(() => {
+      setLoadingStep((prev) => (prev < loadingSteps.length - 1 ? prev + 1 : prev));
+    }, 650);
     return () => clearInterval(interval);
   }, [status, loadingSteps.length]);
 
@@ -507,9 +498,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         }
       });
 
-      if (error) {
+      if (error || !data.user || !localStorage.getItem('unimind_token')) {
         setStatus('idle');
-        setErrors({ general: error.message || 'Registration failed' });
+        setErrors({ general: error?.message || 'Registration succeeded, but session token was missing. Please log in.' });
         return;
       }
 
@@ -523,6 +514,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           session: data.user.user_metadata?.session || regForm.session,
           role: data.user.user_metadata?.role || regForm.role,
         });
+        setStatus('success');
 
         const activeUni = regForm.institution.trim();
         const requesterEmail = regForm.email.trim();
@@ -624,23 +616,22 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         password,
       });
 
-      if (error) {
+      if (error || !data.user || !localStorage.getItem('unimind_token')) {
         setStatus('idle');
-        setErrors({ general: error.message || 'Invalid credentials' });
+        setErrors({ general: error?.message || 'Invalid credentials' });
         return;
       }
 
-      if (data.user) {
-        setDbUser({
-          id: data.user.id,
-          email: data.user.email,
-          name: data.user.user_metadata?.name || 'Scholar',
-          institution: data.user.user_metadata?.institution || 'UniMind Cloud',
-          major: data.user.user_metadata?.major || 'Deep Work',
-          session: data.user.user_metadata?.session || 'N/A',
-          role: data.user.user_metadata?.role || 'Researcher',
-        });
-      }
+      setDbUser({
+        id: data.user.id,
+        email: data.user.email,
+        name: data.user.user_metadata?.name || 'Scholar',
+        institution: data.user.user_metadata?.institution || 'UniMind Cloud',
+        major: data.user.user_metadata?.major || 'Deep Work',
+        session: data.user.user_metadata?.session || 'N/A',
+        role: data.user.user_metadata?.role || 'Researcher',
+      });
+      setStatus('success');
     } catch (err: any) {
       setStatus('idle');
       setErrors({ general: err.message || 'An unexpected error occurred' });

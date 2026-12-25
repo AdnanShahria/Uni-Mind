@@ -42,11 +42,31 @@ export async function seedFullDemoWorkspace(
     return d.toISOString();
   };
 
-  // Helper to run an INSERT OR IGNORE and tally rowsAffected
+  // Collect statements into batches so remote Turso executes everything in <= 4 HTTP subrequests
+  type QueuedStmt = { bucket: string; sql: string; args: any[] };
+  const flushBatch = async (queue: QueuedStmt[]) => {
+    if (queue.length === 0) return;
+    const stmts = queue.map((q) => ({ sql: q.sql, args: q.args }));
+    if (typeof db.batch === 'function') {
+      try {
+        const results = await db.batch(stmts);
+        results.forEach((r: any, idx: number) => {
+          addCount(queue[idx].bucket, Number(r?.rowsAffected || 0));
+        });
+        return;
+      } catch (err) {
+        console.warn('[demoSeed] batch fallback to sequential:', (err as any)?.message || err);
+      }
+    }
+    for (const q of queue) {
+      const res = await safeExec(db, q.sql, q.args);
+      addCount(q.bucket, res.rowsAffected || 0);
+    }
+  };
+
+  let activeQueue: QueuedStmt[] = [];
   const seed = async (bucket: string, sql: string, args: any[]) => {
-    const res = await safeExec(db, sql, args);
-    addCount(bucket, res.rowsAffected || 0);
-    return res;
+    activeQueue.push({ bucket, sql, args });
   };
 
   // ── 1. Peer Scholars (users) ───────────────────────────────────────────────
@@ -156,12 +176,22 @@ export async function seedFullDemoWorkspace(
     );
   }
 
-  // Ensure existing user IDs for peers (in case peer emails existed under seed_local IDs)
-  const peerIds: string[] = [];
-  for (const p of peers) {
-    const r = await safeExec(db, 'SELECT id FROM users WHERE email = ? LIMIT 1', [p.email]);
-    peerIds.push(String(r.rows?.[0]?.id || p.id));
+  // Flush Batch 1: Peer users, then resolve their actual IDs in ONE SELECT subrequest
+  await flushBatch(activeQueue);
+  activeQueue = [];
+
+  const peerEmails = peers.map((p) => p.email);
+  const placeholders = peerEmails.map(() => '?').join(',');
+  const lookupRes = await safeExec(
+    db,
+    `SELECT id, email FROM users WHERE email IN (${placeholders})`,
+    peerEmails
+  );
+  const emailToId = new Map<string, string>();
+  for (const row of lookupRes.rows || []) {
+    if (row?.email && row?.id) emailToId.set(String(row.email).toLowerCase(), String(row.id));
   }
+  const peerIds = peers.map((p) => emailToId.get(p.email.toLowerCase()) || p.id);
   const [p1, p2, p3, p4, p5] = peerIds;
 
   // ── 2. Connections (Following feed & followers) ────────────────────────────
@@ -943,6 +973,12 @@ export async function seedFullDemoWorkspace(
      VALUES ('demo-key-01', ?, 'Uni-Mind Demo CLI Key', ?, ?)`,
     [userId, `um_demo_${userId.slice(0, 8)}_a9f4c2e8`, isoDaysAgo(7)]
   );
+
+  // Flush Batch 2: All parent + child workspace records in ONE batched subrequest
+  // (split cleanly into parent entities first? SQLite deferred batch handles order within single tx!)
+  const splitIdx = Math.ceil(activeQueue.length / 2);
+  await flushBatch(activeQueue.slice(0, splitIdx));
+  await flushBatch(activeQueue.slice(splitIdx));
 
   return { seededCounts: counts };
 }

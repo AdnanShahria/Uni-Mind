@@ -123,6 +123,10 @@ export const turso: any = {
         if (!response.ok || result.error) {
           return { data: { user: null }, error: { message: result.error || 'Registration failed' } };
         }
+        if (result.token) {
+          localStorage.setItem('unimind_token', result.token);
+          localStorage.setItem('unimind_user', JSON.stringify(result.user));
+        }
         return { 
           data: { 
             user: {
