@@ -1,5 +1,18 @@
-export const GROQ_API_KEY = import.meta.env.VITE_GROQ_API_KEY || '';
-export const AGENT_ROUTER_API_KEY = import.meta.env.VITE_AGENT_ROUTER_API_KEY || '';
+// Keys are managed server-side via /api/ai-proxy (never exposed in client bundles).
+// Empty exports retained purely for backwards-compatibility with any legacy imports.
+export const GROQ_API_KEY = '';
+export const AGENT_ROUTER_API_KEY = '';
+
+export const authHeaders = (): Record<string, string> => {
+  const token = localStorage.getItem('unimind_token') || '';
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
+};
 
 const AI_PROXY_URL = '/api/ai-proxy';
 const DEFAULT_AGENT_ROUTER_MODEL = 'glm-5.1';
@@ -68,10 +81,6 @@ async function handleStreamResponse(body: ReadableStream<Uint8Array>, onChunk: (
   return { fullContent, finishReason };
 }
 
-function getToken() {
-  return localStorage.getItem('unimind_token') || '';
-}
-
 export async function callAIStream(
   messages: Message[],
   onChunk: (chunk: string) => void,
@@ -96,10 +105,7 @@ export async function callAIStream(
 
       const res = await fetch(`${AI_PROXY_URL}?provider=${provider === 'agent-router' ? 'agentrouter' : 'groq'}`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${getToken()}`
-        },
+        headers: authHeaders(),
         body: JSON.stringify({
           model,
           messages: currentMessages,
@@ -172,10 +178,7 @@ export async function callAI(
 
     const res = await fetch(`${AI_PROXY_URL}?provider=${provider === 'agent-router' ? 'agentrouter' : 'groq'}`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${getToken()}`
-      },
+      headers: authHeaders(),
       body: JSON.stringify(payload)
     });
 

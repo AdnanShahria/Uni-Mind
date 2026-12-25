@@ -1,4 +1,4 @@
-import { corsHeaders, verifyToken } from "../utils";
+import { corsHeaders, requireAuth, jsonResponse } from "../utils";
 import type { Env } from "../index";
 
 const RATE_LIMIT_MAX = 20;
@@ -16,9 +16,10 @@ export async function handleWebSearchRoutes(
   }
 
   // Enforce Auth
-  const payload = await verifyToken(request, env.JWT_SECRET || 'fallback_secret_do_not_use_in_prod');
+  let payload;
+  try { payload = await requireAuth(request, env); } catch (err: any) { return jsonResponse({ error: err.message }, 500); }
   if (!payload) {
-    return new Response(JSON.stringify({ error: "Unauthorized for Web Search" }), { status: 401, headers: corsHeaders });
+    return jsonResponse({ error: "Unauthorized for Web Search" }, 401);
   }
 
   // Enforce Rate Limiting

@@ -16,7 +16,10 @@ import {
   Settings,
   LogOut,
   X,
-  Award,
+  ShieldCheck,
+  GraduationCap,
+  BarChart3,
+  Timer,
 } from 'lucide-react';
 
 interface NavItem {
@@ -27,19 +30,22 @@ interface NavItem {
 }
 
 const primaryNav: NavItem[] = [
-  { icon: LayoutDashboard, label: 'UniHome', path: '/app', color: 'text-primary-glow' },
-  { icon: Newspaper, label: 'UniFeed', path: '/app/feed', color: 'text-blue-400' },
-  { icon: StickyNote, label: 'UniNote', path: '/app/notes', color: 'text-amber-400' },
-  { icon: Bot, label: 'UniTutor', path: '/app/ai', color: 'text-purple-400' },
-  { icon: MessageCircle, label: 'UniChat', path: '/app/messages', color: 'text-cyan-400' },
+  { icon: LayoutDashboard, label: 'Home', path: '/app', color: 'text-primary' },
+  { icon: Newspaper, label: 'Feed', path: '/app/feed', color: 'text-blue-500 dark:text-blue-400' },
+  { icon: StickyNote, label: 'Notes', path: '/app/notes', color: 'text-amber-600 dark:text-amber-400' },
+  { icon: Bot, label: 'Tutor', path: '/app/ai', color: 'text-purple-600 dark:text-purple-400' },
+  { icon: MessageCircle, label: 'Chat', path: '/app/messages', color: 'text-cyan-600 dark:text-cyan-400' },
 ];
 
 const moreNav: NavItem[] = [
-  { icon: Trophy, label: 'UniBoard', path: '/app/leaderboard', color: 'text-yellow-400' },
-  { icon: Users, label: 'UniGroup', path: '/app/communities', color: 'text-emerald-400' },
-  { icon: CalendarDays, label: 'UniPlan', path: '/app/planner', color: 'text-orange-400' },
-  { icon: FlaskConical, label: 'UniLab', path: '/app/research', color: 'text-rose-400' },
-  { icon: Settings, label: 'Settings', path: '/app/settings', color: 'text-slate-300' },
+  { icon: GraduationCap, label: 'Exam Prep', path: '/app/exam-prep', color: 'text-indigo-500' },
+  { icon: BarChart3, label: 'Analytics', path: '/app/analytics', color: 'text-sky-500' },
+  { icon: Timer, label: 'Focus', path: '/app/focus', color: 'text-teal-500' },
+  { icon: Trophy, label: 'Ranks', path: '/app/leaderboard', color: 'text-yellow-500' },
+  { icon: Users, label: 'Groups', path: '/app/communities', color: 'text-emerald-500' },
+  { icon: CalendarDays, label: 'Planner', path: '/app/planner', color: 'text-orange-500' },
+  { icon: FlaskConical, label: 'Research', path: '/app/research', color: 'text-rose-500' },
+  { icon: Settings, label: 'Settings', path: '/app/settings', color: 'text-[var(--text-secondary)]' },
 ];
 
 export const MobileBottomBar = () => {
@@ -50,10 +56,15 @@ export const MobileBottomBar = () => {
   useEffect(() => {
     const checkAdmin = async () => {
       const { data: { user } } = await turso.auth.getUser();
-      if (user) {
+      if (!user) return;
+      let role = user.user_metadata?.role || '';
+      try {
         const { data } = await turso.from('users').select('role').eq('id', user.id).single();
-        if (data?.role?.toLowerCase() === 'admin') setIsAdmin(true);
+        if (data?.role) role = data.role;
+      } catch {
+        // fallback to metadata
       }
+      setIsAdmin(String(role).toLowerCase() === 'admin');
     };
     checkAdmin();
   }, []);
@@ -63,50 +74,47 @@ export const MobileBottomBar = () => {
     return location.pathname.startsWith(path);
   };
 
-  // Check if any "more" item is active
-  const isMoreActive = moreNav.some(item => isActive(item.path)) || 
-    (isAdmin && isActive('/app/admin'));
+  const isMoreActive =
+    moreNav.some((item) => isActive(item.path)) || (isAdmin && isActive('/app/admin'));
 
   return (
     <>
-      {/* More Menu Overlay */}
       <AnimatePresence>
         {moreOpen && (
           <>
-            {/* Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[90] md:hidden"
+              transition={{ duration: 0.16 }}
+              className="fixed inset-0 bg-black/55 backdrop-blur-sm z-[90] md:hidden"
               onClick={() => setMoreOpen(false)}
             />
 
-            {/* Bottom Sheet */}
             <motion.div
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 28, stiffness: 300 }}
+              transition={{ type: 'spring', damping: 30, stiffness: 340 }}
               className="fixed bottom-0 left-0 right-0 z-[95] md:hidden"
+              role="dialog"
+              aria-modal="true"
+              aria-label="More navigation links"
             >
-              <div className="bg-slate-900/95 backdrop-blur-2xl border-t border-white/[0.08] rounded-t-3xl shadow-[0_-8px_32px_rgba(0,0,0,0.4)] pb-[env(safe-area-inset-bottom)]">
-                {/* Handle + Close */}
-                <div className="flex items-center justify-between px-5 pt-4 pb-2">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-1 rounded-full bg-white/20" />
-                  </div>
+              <div className="bg-[var(--surface-1)] border-t border-[var(--border-strong)] rounded-t-3xl shadow-2xl pb-[env(safe-area-inset-bottom)]">
+                <div className="flex items-center justify-between px-5 pt-3.5 pb-2">
+                  <div className="w-9 h-1 rounded-full bg-[var(--border-strong)]" />
                   <button
+                    type="button"
                     onClick={() => setMoreOpen(false)}
-                    className="w-8 h-8 rounded-full bg-white/[0.06] border border-white/[0.08] flex items-center justify-center"
+                    aria-label="Close navigation menu"
+                    className="w-8 h-8 rounded-full bg-[var(--surface-2)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)]"
                   >
-                    <X className="w-4 h-4 text-slate-400" />
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                {/* Nav Grid */}
-                <div className="px-4 pb-4 grid grid-cols-3 gap-2">
+                <div className="px-4 pb-5 grid grid-cols-3 gap-2">
                   {moreNav.map((item) => {
                     const active = isActive(item.path);
                     return (
@@ -114,84 +122,60 @@ export const MobileBottomBar = () => {
                         key={item.path}
                         to={item.path}
                         onClick={() => setMoreOpen(false)}
-                        className="block outline-none"
+                        className={`flex flex-col items-center gap-1.5 p-3 rounded-2xl border transition-colors ${
+                          active
+                            ? 'bg-[var(--surface-2)] border-[var(--border-strong)]'
+                            : 'bg-[var(--surface-0)] border-[var(--border-subtle)]'
+                        }`}
                       >
-                        <motion.div
-                          whileTap={{ scale: 0.95 }}
-                          className={`flex flex-col items-center gap-1.5 p-3 rounded-2xl transition-all duration-200 ${
-                            active
-                              ? 'bg-white/[0.08] border border-white/[0.12]'
-                              : 'bg-white/[0.02] border border-white/[0.04] active:bg-white/[0.06]'
+                        <item.icon
+                          className={`w-5 h-5 ${active ? item.color || 'text-primary' : 'text-[var(--text-muted)]'}`}
+                          strokeWidth={active ? 2.2 : 1.8}
+                        />
+                        <span
+                          className={`text-[11px] font-medium ${
+                            active ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
                           }`}
                         >
-                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
-                            active
-                              ? 'bg-white/[0.08] shadow-lg'
-                              : 'bg-white/[0.03]'
-                          }`}>
-                            <item.icon
-                              className={`w-5 h-5 transition-colors ${active ? item.color || 'text-white' : 'text-white/50'}`}
-                              strokeWidth={active ? 2.2 : 1.8}
-                            />
-                          </div>
-                          <span className={`text-[10px] font-medium font-poppins ${active ? 'text-white' : 'text-white/50'}`}>
-                            {item.label}
-                          </span>
-                        </motion.div>
+                          {item.label}
+                        </span>
                       </NavLink>
                     );
                   })}
 
-                  {/* Admin Panel (conditional) */}
                   {isAdmin && (
                     <NavLink
                       to="/app/admin"
                       onClick={() => setMoreOpen(false)}
-                      className="block outline-none"
+                      className={`flex flex-col items-center gap-1.5 p-3 rounded-2xl border transition-colors ${
+                        isActive('/app/admin')
+                          ? 'bg-[var(--surface-2)] border-[var(--border-strong)]'
+                          : 'bg-[var(--surface-0)] border-[var(--border-subtle)]'
+                      }`}
                     >
-                      <motion.div
-                        whileTap={{ scale: 0.95 }}
-                        className={`flex flex-col items-center gap-1.5 p-3 rounded-2xl transition-all duration-200 ${
-                          isActive('/app/admin')
-                            ? 'bg-white/[0.08] border border-white/[0.12]'
-                            : 'bg-white/[0.02] border border-white/[0.04] active:bg-white/[0.06]'
+                      <ShieldCheck
+                        className={`w-5 h-5 ${
+                          isActive('/app/admin') ? 'text-rose-500' : 'text-[var(--text-muted)]'
                         }`}
-                      >
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
-                          isActive('/app/admin') ? 'bg-white/[0.08] shadow-lg' : 'bg-white/[0.03]'
-                        }`}>
-                          <Award
-                            className={`w-5 h-5 transition-colors ${isActive('/app/admin') ? 'text-red-400' : 'text-white/50'}`}
-                            strokeWidth={isActive('/app/admin') ? 2.2 : 1.8}
-                          />
-                        </div>
-                        <span className={`text-[10px] font-medium font-poppins ${isActive('/app/admin') ? 'text-white' : 'text-white/50'}`}>
-                          Admin
-                        </span>
-                      </motion.div>
+                        strokeWidth={isActive('/app/admin') ? 2.2 : 1.8}
+                      />
+                      <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+                        Admin
+                      </span>
                     </NavLink>
                   )}
 
-                  {/* Logout */}
                   <button
+                    type="button"
                     onClick={async () => {
                       setMoreOpen(false);
                       await turso.auth.signOut();
-                      window.location.href = '/auth';
+                      window.location.href = '/auth.html';
                     }}
-                    className="block outline-none w-full"
+                    className="flex flex-col items-center gap-1.5 p-3 rounded-2xl border border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400"
                   >
-                    <motion.div
-                      whileTap={{ scale: 0.95 }}
-                      className="flex flex-col items-center gap-1.5 p-3 rounded-2xl transition-all duration-200 bg-red-500/[0.04] border border-red-500/[0.08] active:bg-red-500/[0.1]"
-                    >
-                      <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-red-500/[0.06]">
-                        <LogOut className="w-5 h-5 text-red-400/70" strokeWidth={1.8} />
-                      </div>
-                      <span className="text-[10px] font-medium font-poppins text-red-400/70">
-                        Logout
-                      </span>
-                    </motion.div>
+                    <LogOut className="w-5 h-5" strokeWidth={1.8} />
+                    <span className="text-[11px] font-medium">Logout</span>
                   </button>
                 </div>
               </div>
@@ -201,9 +185,12 @@ export const MobileBottomBar = () => {
       </AnimatePresence>
 
       {/* Bottom Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-[80] md:hidden">
-        <div className="bg-slate-900/80 backdrop-blur-2xl border-t border-l border-r border-slate-700 rounded-t-[24px] shadow-[0_-4px_24px_rgba(0,0,0,0.3)] pb-[max(env(safe-area-inset-bottom),6px)]">
-          <div className="flex items-center justify-around h-12 px-1">
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed bottom-0 left-0 right-0 z-[80] md:hidden"
+      >
+        <div className="glass-floating border-b-0 border-x-0 rounded-t-2xl pb-[max(env(safe-area-inset-bottom),6px)]">
+          <div className="flex items-center justify-around h-13 py-1 px-1">
             {primaryNav.map((item) => {
               const active = isActive(item.path);
               return (
@@ -212,50 +199,54 @@ export const MobileBottomBar = () => {
                   to={item.path}
                   end={item.path === '/app'}
                   state={item.path === '/app/ai' ? { newChat: Date.now() } : undefined}
-                  className="flex-1 flex flex-col items-center justify-center gap-0.5 py-1 outline-none relative"
+                  aria-label={item.label}
+                  className="flex-1 flex flex-col items-center justify-center gap-0.5 py-1 relative"
                 >
-                  {/* Active glow dot */}
                   {active && (
-                    <motion.div
+                    <motion.span
                       layoutId="mobile-nav-indicator"
-                      className="absolute -top-0.5 w-5 h-0.5 rounded-full bg-primary-glow shadow-[0_0_8px_rgba(96,165,250,0.6)]"
-                      transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                      className="absolute -top-1 w-6 h-0.5 rounded-full bg-primary"
+                      transition={{ type: 'spring', stiffness: 420, damping: 30 }}
                     />
                   )}
                   <item.icon
-                    className={`w-4 h-4 transition-all duration-200 ${
-                      active ? item.color || 'text-white' : 'text-white/40'
+                    className={`w-[18px] h-[18px] ${
+                      active ? item.color || 'text-primary' : 'text-[var(--text-muted)]'
                     }`}
-                    strokeWidth={active ? 2.2 : 1.6}
+                    strokeWidth={active ? 2.2 : 1.7}
                   />
-                  <span className={`text-[8px] font-medium font-poppins transition-colors duration-200 ${
-                    active ? 'text-white' : 'text-white/35'
-                  }`}>
+                  <span
+                    className={`text-[10px] font-medium ${
+                      active ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
+                    }`}
+                  >
                     {item.label}
                   </span>
                 </NavLink>
               );
             })}
 
-            {/* More Button */}
             <button
+              type="button"
               onClick={() => setMoreOpen(true)}
-              className="flex-1 flex flex-col items-center justify-center gap-0.5 py-1 outline-none relative"
+              aria-label="Open more navigation options"
+              aria-expanded={moreOpen}
+              className="flex-1 flex flex-col items-center justify-center gap-0.5 py-1 relative"
             >
               {isMoreActive && !moreOpen && (
-                <motion.div
-                  className="absolute -top-0.5 w-5 h-0.5 rounded-full bg-primary-glow shadow-[0_0_8px_rgba(96,165,250,0.6)]"
-                />
+                <span className="absolute -top-1 w-6 h-0.5 rounded-full bg-primary" />
               )}
               <MoreHorizontal
-                className={`w-4 h-4 transition-all duration-200 ${
-                  isMoreActive || moreOpen ? 'text-primary-glow' : 'text-white/40'
+                className={`w-[18px] h-[18px] ${
+                  isMoreActive || moreOpen ? 'text-primary' : 'text-[var(--text-muted)]'
                 }`}
-                strokeWidth={isMoreActive || moreOpen ? 2.2 : 1.6}
+                strokeWidth={isMoreActive || moreOpen ? 2.2 : 1.7}
               />
-              <span className={`text-[8px] font-medium font-poppins transition-colors duration-200 ${
-                isMoreActive || moreOpen ? 'text-white' : 'text-white/35'
-              }`}>
+              <span
+                className={`text-[10px] font-medium ${
+                  isMoreActive || moreOpen ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
+                }`}
+              >
                 More
               </span>
             </button>

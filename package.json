@@ -5,12 +5,14 @@
     "frontend"
   ],
   "scripts": {
-    "dev": "concurrently --raw \"npm run dev --workspace=frontend\" \"wrangler pages dev frontend/public --port 8788\"",
+    "dev": "concurrently --raw \"node scripts/local-turso-bridge.js\" \"npm run dev --workspace=frontend\" \"wrangler pages dev frontend/public --port 8788\"",
     "dev:full": "node scripts/dev-start.js",
     "dev:all": "node scripts/dev-start.js",
     "build": "npm run build --workspace=frontend",
     "deploy": "npm run build && wrangler pages deploy dist",
     "lint": "npm run lint --workspaces --if-present",
+    "db:local": "node scripts/local-turso-bridge.js",
+    "db:seed": "node database/seed_local.js",
     "db:watch": "node scripts/watch-db.js",
     "db:turso": "node scripts/watch-db.js"
   },
@@ -21,7 +23,6 @@
   },
   "dependencies": {
     "@libsql/client": "^0.17.3",
-    "dotenv": "^17.4.2",
-    "pg": "^8.21.0"
+    "dotenv": "^17.4.2"
   }
 }

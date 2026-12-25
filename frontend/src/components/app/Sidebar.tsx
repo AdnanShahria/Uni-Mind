@@ -15,32 +15,44 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
-  Award,
+  ShieldCheck,
   Trophy,
+  GraduationCap,
+  BarChart3,
+  Timer,
 } from 'lucide-react';
 
 interface NavItem {
   icon: React.ElementType;
   label: string;
   path: string;
-  badge?: string;
   color?: string;
 }
 
 const mainNav: NavItem[] = [
-  { icon: LayoutDashboard, label: 'Dashboard', path: '/app', color: 'text-primary-glow' },
-  { icon: Trophy, label: 'Leaderboard', path: '/app/leaderboard', color: 'text-yellow-400' },
-  { icon: Newspaper, label: 'Feed', path: '/app/feed', badge: '3', color: 'text-blue-400' },
-  { icon: StickyNote, label: 'Notes', path: '/app/notes', color: 'text-amber-400' },
-  { icon: Bot, label: 'AI Tutor', path: '/app/ai', color: 'text-purple-400' },
-  { icon: Users, label: 'Communities', path: '/app/communities', color: 'text-emerald-400' },
-  { icon: MessageCircle, label: 'Messages', path: '/app/messages', badge: '5', color: 'text-cyan-400' },
-  { icon: CalendarDays, label: 'Study Planner', path: '/app/planner', color: 'text-orange-400' },
-  { icon: FlaskConical, label: 'Research', path: '/app/research', color: 'text-rose-400' },
+  { icon: LayoutDashboard, label: 'Dashboard', path: '/app', color: 'text-primary' },
+  { icon: Newspaper, label: 'Feed', path: '/app/feed', color: 'text-blue-500 dark:text-blue-400' },
+  { icon: StickyNote, label: 'Notes', path: '/app/notes', color: 'text-amber-600 dark:text-amber-400' },
+  { icon: Bot, label: 'AI Tutor', path: '/app/ai', color: 'text-purple-600 dark:text-purple-400' },
+  { icon: Users, label: 'Communities', path: '/app/communities', color: 'text-emerald-600 dark:text-emerald-400' },
+  { icon: MessageCircle, label: 'Messages', path: '/app/messages', color: 'text-cyan-600 dark:text-cyan-400' },
+];
+
+const intelligenceNav: NavItem[] = [
+  { icon: GraduationCap, label: 'Exam Prep', path: '/app/exam-prep', color: 'text-indigo-600 dark:text-indigo-400' },
+  { icon: BarChart3, label: 'Analytics', path: '/app/analytics', color: 'text-sky-600 dark:text-sky-400' },
+  { icon: Timer, label: 'Focus Studio', path: '/app/focus', color: 'text-teal-600 dark:text-teal-400' },
+  { icon: CalendarDays, label: 'Planner', path: '/app/planner', color: 'text-orange-600 dark:text-orange-400' },
+  { icon: FlaskConical, label: 'Research', path: '/app/research', color: 'text-rose-600 dark:text-rose-400' },
+  { icon: Trophy, label: 'Leaderboard', path: '/app/leaderboard', color: 'text-yellow-600 dark:text-yellow-400' },
+];
+
+const adminNav: NavItem[] = [
+  { icon: ShieldCheck, label: 'Admin Center', path: '/app/admin', color: 'text-rose-600 dark:text-rose-400' },
 ];
 
 const bottomNav: NavItem[] = [
-  { icon: Settings, label: 'Settings', path: '/app/settings', color: 'text-slate-300' },
+  { icon: Settings, label: 'Settings', path: '/app/settings', color: 'text-[var(--text-secondary)]' },
 ];
 
 export const Sidebar = () => {
@@ -55,21 +67,28 @@ export const Sidebar = () => {
     const fetchUser = async () => {
       const { data: { user } } = await turso.auth.getUser();
       if (user) {
-        const { data } = await turso.from('users').select('name, avatar_url, role').eq('id', user.id).single();
-        const name = data?.name || user.user_metadata?.name || 'Scholar';
-        const role = data?.role || user.user_metadata?.role || '';
+        let profileData: any = null;
+        try {
+          const { data } = await turso
+            .from('users')
+            .select('name, avatar_url, role')
+            .eq('id', user.id)
+            .single();
+          profileData = data;
+        } catch {
+          // fallback to metadata
+        }
+        const name = profileData?.name || user.user_metadata?.name || 'Scholar';
+        const role = profileData?.role || user.user_metadata?.role || '';
         setUserName(name);
-        setUserInitial(name[0].toUpperCase());
-        setAvatarUrl(data?.avatar_url || '');
-        setIsAdmin(role.toLowerCase() === 'admin');
+        setUserInitial(name[0]?.toUpperCase() || 'S');
+        setAvatarUrl(profileData?.avatar_url || '');
+        setIsAdmin(String(role).toLowerCase() === 'admin');
       }
     };
     fetchUser();
-    
     window.addEventListener('profile-updated', fetchUser);
-    return () => {
-      window.removeEventListener('profile-updated', fetchUser);
-    };
+    return () => window.removeEventListener('profile-updated', fetchUser);
   }, []);
 
   const isActive = (path: string) => {
@@ -77,317 +96,173 @@ export const Sidebar = () => {
     return location.pathname.startsWith(path);
   };
 
-  return (
-    <div className="relative h-[calc(100vh-2rem)] z-40 shrink-0">
-      <motion.aside
-        initial={false}
-        animate={{ width: collapsed ? 84 : 220 }}
-        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-        className="h-full flex flex-col bg-white/[0.02] backdrop-blur-[40px] border border-white/[0.08] shadow-[0_8px_32px_0_rgba(0,0,0,0.36)] select-none overflow-hidden sidebar-radius"
-      >
-        {/* Brand Header */}
-        <div className="h-[64px] flex items-center px-4 shrink-0 relative">
-          <div className="absolute bottom-0 left-4 right-4 h-[1px] bg-gradient-to-r from-transparent via-white/[0.1] to-transparent" />
-          
-          <div className="flex items-center gap-3 min-w-0 w-full">
-            <motion.div 
-              whileHover={{ scale: 1.05 }}
-              className="relative w-9 h-9 rounded-xl bg-gradient-to-br from-white/[0.1] to-white/[0.02] border border-white/[0.1] flex items-center justify-center overflow-hidden shrink-0 shadow-lg"
-            >
-              {avatarUrl ? (
-                <img src={avatarUrl} className="w-full h-full object-cover" alt={userName} />
-              ) : (
-                <span className="text-white font-bold text-base font-poppins">{userInitial}</span>
-              )}
-              <div className="absolute inset-0 bg-gradient-to-tr from-primary/20 to-transparent opacity-50" />
-            </motion.div>
-            <AnimatePresence>
-              {!collapsed && (
-                <motion.div
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -10 }}
-                  transition={{ duration: 0.2 }}
-                  className="min-w-0 flex-1"
-                >
-                  <span className="text-[13px] font-bold font-poppins text-white whitespace-nowrap truncate block drop-shadow-md tracking-wide">
-                    {userName}
-                  </span>
-                  <p className="text-[8px] text-white/50 font-semibold uppercase tracking-[0.2em] leading-none mt-0.5 font-poppins">
-                    Academic OS
-                  </p>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </div>
-
-        {/* Navigation */}
-        <nav className="flex-1 py-4 px-3 space-y-2 overflow-y-auto overflow-x-hidden scrollbar-none">
-          {/* AI Quick Action */}
-          <div className="mb-4 px-1">
-            {collapsed ? (
-              <motion.div
-                onClick={() => setCollapsed(false)}
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.98 }}
-                className="flex items-center justify-center px-3 mx-1 py-2 card-radius bg-white/[0.015] border border-white/[0.03] hover:bg-white/[0.03] hover:border-white/[0.06] transition-all duration-300 cursor-pointer backdrop-blur-sm group"
-              >
-                <div className="flex items-center justify-center shrink-0 w-7 h-7 rounded-full border border-white/[0.08] transition-all duration-300 z-10 bg-transparent group-hover:border-white/[0.2]">
-                  <ChevronRight 
-                    className="text-white/50 group-hover:text-white transition-colors duration-300"
-                    style={{ width: 14, height: 14 }}
-                    strokeWidth={2}
-                  />
-                </div>
-              </motion.div>
-            ) : (
-              <div className="grid grid-cols-5 gap-2 h-[38px]">
-                <div className="col-span-4 block h-full">
-                  <motion.div
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="flex items-center justify-center gap-2 px-3 py-1.5 card-radius bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-white/[0.08] backdrop-blur-xl shadow-lg hover:bg-white/[0.12] hover:border-white/[0.2] transition-all duration-300 group h-full cursor-pointer relative overflow-hidden"
-                  >
-                    <div className="absolute inset-0 bg-gradient-to-r from-blue-400/0 via-white/10 to-purple-400/0 opacity-0 group-hover:opacity-100 group-hover:translate-x-full transition-all duration-700 ease-out skew-x-12" />
-                    <img src="/logo.png" className="w-4.5 h-4.5 shrink-0 group-hover:scale-110 drop-shadow-[0_0_12px_rgba(255,255,255,0.4)] transition-transform duration-300" style={{ width: 18, height: 18 }} alt="UniMind" />
-                    <span className="text-[12px] font-bold text-white tracking-wide font-poppins whitespace-nowrap truncate">
-                      UniMind
-                    </span>
-                  </motion.div>
-                </div>
-                
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => setCollapsed(true)}
-                  className="col-span-1 h-full card-radius bg-white/[0.03] border border-white/[0.05] flex items-center justify-center text-white/50 hover:text-white hover:bg-white/[0.08] hover:border-white/[0.15] transition-all shadow-lg backdrop-blur-md group"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-                </motion.button>
-              </div>
-            )}
-          </div>
-
-          {/* Label */}
-          <AnimatePresence>
-            {!collapsed && (
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="px-3 pb-1 pt-1 text-[9px] font-bold text-white/40 uppercase tracking-[0.2em] font-poppins"
-              >
-                Main
-              </motion.p>
-            )}
-          </AnimatePresence>
-
-          {(() => {
-            const navItems = [...mainNav];
-            if (isAdmin) {
-              navItems.push({ icon: Award, label: 'Admin Panel', path: '/app/admin', color: 'text-red-400' });
-            }
-            return navItems.map((item) => {
-              const active = isActive(item.path);
-              return (
-                <NavLink key={item.path} to={item.path} end={item.path === '/app'} className="block outline-none" state={item.path === '/app/ai' ? { newChat: Date.now() } : undefined}>
-                  <motion.div
-                    whileHover={{ scale: 1.01 }}
-                    whileTap={{ scale: 0.98 }}
-                    className={`relative flex items-center gap-3.5 pl-4 pr-3 py-2 card-radius transition-all duration-300 cursor-pointer group ${collapsed ? 'justify-center px-3 mx-1' : ''} ${
-                      active
-                        ? 'bg-white/[0.06] border border-white/[0.1] shadow-[0_2px_12px_rgba(0,0,0,0.15)] text-white backdrop-blur-md'
-                        : 'bg-white/[0.015] border border-white/[0.03] text-white/60 hover:text-white hover:bg-white/[0.03] hover:border-white/[0.06] backdrop-blur-sm'
-                    }`}
-                  >
-                  {/* Active background glow */}
-                  {active && (
-                    <motion.div
-                      layoutId="sidebar-active-glow"
-                      className="absolute inset-0 rounded-xl bg-gradient-to-r from-white/[0.04] to-transparent opacity-50"
-                      transition={{ type: 'spring', stiffness: 350, damping: 30 }}
-                    />
-                  )}
-
-                  {/* Active Indicator — Glowing Curly Brace */}
-                  {active && (
-                    <motion.div
-                      layoutId="sidebar-active-indicator"
-                      className="absolute left-0 top-0 bottom-0 flex items-center justify-center pointer-events-none"
-                      initial={{ opacity: 0, x: -6 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -6 }}
-                      transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                    >
-                      <svg
-                        width="8" height="30" viewBox="0 0 8 30"
-                        className={item.color || 'text-[#a5f3fc]'}
-                        style={{ filter: 'drop-shadow(0 0 5px currentColor) drop-shadow(0 0 8px currentColor)' }}
-                      >
-                        <path
-                          d="M1,1 C3,1 3.5,3.5 3.5,7 C3.5,10 6,13 7,15 C6,17 3.5,20 3.5,23 C3.5,26.5 3,29 1,29 A1,1 0 0,1 0,28 L0,2 A1,1 0 0,1 1,1 Z"
-                          fill="currentColor"
-                        />
-                      </svg>
-                    </motion.div>
-                  )}
-
-                  <div className={`flex items-center justify-center shrink-0 w-7 h-7 rounded-full border transition-all duration-300 z-10 ${
-                    active 
-                      ? 'border-[#87CEEB]/30 bg-transparent drop-shadow-[0_0_8px_rgba(135,206,235,0.2)]' 
-                      : 'border-white/[0.08] bg-transparent group-hover:border-white/[0.2]'
-                  }`}>
-                    <item.icon
-                      className={`transition-colors duration-300 ${active ? item.color || 'text-white' : 'text-white/50 group-hover:text-white'}`}
-                      style={{ width: 14, height: 14 }}
-                      strokeWidth={active ? 2.5 : 2}
-                    />
-                  </div>
-
-                  <AnimatePresence>
-                    {!collapsed && (
-                      <motion.span
-                        initial={{ opacity: 0, x: -5 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -5 }}
-                        transition={{ duration: 0.15 }}
-                        className={`text-[12.5px] font-medium font-poppins whitespace-nowrap z-10 ${active ? 'text-white drop-shadow-sm' : ''}`}
-                      >
-                        {item.label}
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-
-                  {/* Badge */}
-                  {item.badge && (
-                    <AnimatePresence>
-                      {!collapsed ? (
-                        <motion.span
-                          initial={{ scale: 0 }}
-                          animate={{ scale: 1 }}
-                          exit={{ scale: 0 }}
-                          className="ml-auto text-[9px] font-bold text-white bg-white/10 backdrop-blur-md rounded-full w-4 h-4 flex items-center justify-center font-poppins shrink-0 shadow-lg border border-white/[0.08] z-10"
-                        >
-                          {item.badge}
-                        </motion.span>
-                      ) : (
-                        <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-primary-glow animate-pulse z-10" />
-                      )}
-                    </AnimatePresence>
-                  )}
-                  </motion.div>
-                </NavLink>
-              );
-            });
-          })()}
-        </nav>
-
-        {/* Bottom section */}
-        <div className="p-3 space-y-2 shrink-0 relative">
-          <div className="absolute top-0 left-4 right-4 h-[1px] bg-gradient-to-r from-transparent via-white/[0.1] to-transparent" />
-          
-          {bottomNav.map((item) => {
-            const active = isActive(item.path);
-            return (
-              <NavLink key={item.path} to={item.path} className="block outline-none">
-                <motion.div
-                  whileHover={{ scale: 1.01 }}
-                  whileTap={{ scale: 0.98 }}
-                  className={`flex items-center gap-3.5 pl-3 pr-3 py-2 card-radius transition-all duration-300 cursor-pointer group ${collapsed ? 'justify-center px-3 mx-1' : ''} ${
-                    active
-                      ? 'bg-white/[0.06] border border-white/[0.1] shadow-[0_2px_12px_rgba(0,0,0,0.15)] text-white backdrop-blur-md'
-                      : 'bg-white/[0.015] border border-white/[0.03] text-white/60 hover:text-white hover:bg-white/[0.03] hover:border-white/[0.06] backdrop-blur-sm'
-                  }`}
-                >
-                  {/* Active Indicator — Glowing Curly Brace */}
-                  {active && (
-                    <motion.div
-                      layoutId="sidebar-bottom-active-indicator"
-                      className="absolute left-0 top-0 bottom-0 flex items-center justify-center pointer-events-none"
-                      initial={{ opacity: 0, x: -6 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -6 }}
-                      transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                    >
-                      <svg
-                        width="8" height="30" viewBox="0 0 8 30"
-                        className={item.color || 'text-[#a5f3fc]'}
-                        style={{ filter: 'drop-shadow(0 0 5px currentColor) drop-shadow(0 0 8px currentColor)' }}
-                      >
-                        <path
-                          d="M1,1 C3,1 3.5,3.5 3.5,7 C3.5,10 6,13 7,15 C6,17 3.5,20 3.5,23 C3.5,26.5 3,29 1,29 A1,1 0 0,1 0,28 L0,2 A1,1 0 0,1 1,1 Z"
-                          fill="currentColor"
-                        />
-                      </svg>
-                    </motion.div>
-                  )}
-
-                  <div className={`flex items-center justify-center shrink-0 w-7 h-7 rounded-full border transition-all duration-300 z-10 ${
-                    active 
-                      ? 'border-[#87CEEB]/30 bg-transparent drop-shadow-[0_0_8px_rgba(135,206,235,0.2)]' 
-                      : 'border-white/[0.08] bg-transparent group-hover:border-white/[0.2]'
-                  }`}>
-                    <item.icon 
-                      className={`transition-colors duration-300 ${active ? item.color || 'text-white' : 'text-white/50 group-hover:text-white'}`}
-                      style={{ width: 14, height: 14 }}
-                      strokeWidth={active ? 2.5 : 2}
-                    />
-                  </div>
-                  <AnimatePresence>
-                    {!collapsed && (
-                      <motion.span
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className={`text-[12.5px] font-medium font-poppins whitespace-nowrap z-10 ${active ? 'text-white drop-shadow-sm' : ''}`}
-                      >
-                        {item.label}
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                </motion.div>
-              </NavLink>
-            );
-          })}
-
-          {/* Normal LogOut Button */}
-          <button
-            onClick={async () => {
-              await turso.auth.signOut();
-              window.location.href = '/auth.html';
-            }}
-            className="block w-full outline-none mt-1"
+  const renderGroup = (label: string, items: NavItem[]) => (
+    <div className="space-y-1">
+      {!collapsed && (
+        <p className="px-3 pt-2 pb-1 text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-[0.16em]">
+          {label}
+        </p>
+      )}
+      {items.map((item) => {
+        const active = isActive(item.path);
+        return (
+          <NavLink
+            key={item.path}
+            to={item.path}
+            end={item.path === '/app'}
+            state={item.path === '/app/ai' ? { newChat: Date.now() } : undefined}
+            title={collapsed ? item.label : undefined}
+            aria-label={collapsed ? item.label : undefined}
+            className="block outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl"
           >
-            <motion.div
-              whileHover={{ scale: 1.01 }}
-              whileTap={{ scale: 0.98 }}
-              className={`flex items-center gap-3.5 pl-3 pr-3 py-2 card-radius transition-all duration-300 cursor-pointer group bg-white/[0.015] border border-white/[0.03] hover:bg-red-500/[0.05] hover:border-red-500/[0.1] backdrop-blur-sm ${collapsed ? 'justify-center px-3 mx-1' : ''}`}
+            <div
+              className={`relative flex items-center gap-3 px-3 py-2 rounded-xl transition-colors duration-150 cursor-pointer group ${
+                collapsed ? 'justify-center px-2' : ''
+              } ${
+                active
+                  ? 'text-[var(--text-primary)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)]/70'
+              }`}
             >
-              <div className={`flex items-center justify-center shrink-0 w-7 h-7 rounded-full border transition-all duration-300 z-10 border-white/[0.08] bg-transparent group-hover:border-red-500/[0.2]`}>
-                <LogOut 
-                  className="transition-colors duration-300 text-white/50 group-hover:text-red-400"
-                  style={{ width: 14, height: 14 }}
-                  strokeWidth={2}
+              {active && (
+                <motion.span
+                  layoutId="sidebar-active-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-xl bg-[var(--surface-2)] border border-[var(--border-strong)]"
+                  aria-hidden="true"
                 />
-              </div>
-              <AnimatePresence>
-                {!collapsed && (
-                  <motion.span
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="text-[12.5px] font-medium font-poppins whitespace-nowrap z-10 text-white/60 group-hover:text-red-400 transition-colors"
-                  >
-                    Logout
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </motion.div>
-          </button>
-        </div>
-      </motion.aside>
+              )}
+
+              {active && (
+                <motion.span
+                  layoutId="sidebar-active-bar"
+                  transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                  className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-primary"
+                  aria-hidden="true"
+                />
+              )}
+
+              <item.icon
+                className={`relative z-10 shrink-0 transition-colors ${
+                  active
+                    ? item.color || 'text-primary'
+                    : 'text-[var(--text-muted)] group-hover:text-[var(--text-primary)]'
+                }`}
+                style={{ width: 17, height: 17 }}
+                strokeWidth={active ? 2.2 : 1.8}
+              />
+
+              {!collapsed && (
+                <span className={`relative z-10 text-[13px] truncate ${active ? 'font-semibold' : 'font-medium'}`}>
+                  {item.label}
+                </span>
+              )}
+            </div>
+          </NavLink>
+        );
+      })}
     </div>
   );
-};
 
+  return (
+    <aside
+      aria-label="Primary navigation"
+      style={{ width: collapsed ? 72 : 232 }}
+      className="h-[calc(100dvh-1.75rem)] flex flex-col bg-[var(--surface-1)] border border-[var(--border-subtle)] rounded-2xl select-none overflow-hidden transition-[width] duration-200 ease-out shrink-0"
+    >
+      {/* Brand Header */}
+      <div className="h-[60px] flex items-center justify-between px-3 border-b border-[var(--border-subtle)] shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="relative w-9 h-9 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] flex items-center justify-center overflow-hidden shrink-0">
+            {avatarUrl ? (
+              <img src={avatarUrl} className="w-full h-full object-cover" alt={userName} />
+            ) : (
+              <span className="text-[var(--text-primary)] font-bold text-sm">{userInitial}</span>
+            )}
+          </div>
+          <AnimatePresence initial={false}>
+            {!collapsed && (
+              <motion.div
+                initial={{ opacity: 0, x: -6 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -6 }}
+                transition={{ duration: 0.15 }}
+                className="min-w-0"
+              >
+                <span className="text-[13px] font-semibold text-[var(--text-primary)] truncate block leading-tight">
+                  {userName}
+                </span>
+                <p className="text-[10px] text-[var(--text-muted)] font-medium uppercase tracking-[0.14em] leading-none mt-1">
+                  Academic OS
+                </p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setCollapsed((c) => !c)}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)] border border-transparent hover:border-[var(--border-subtle)] transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+        </button>
+      </div>
+
+      {/* Navigation Sections */}
+      <nav className="flex-1 py-3 px-2.5 space-y-3 overflow-y-auto overflow-x-hidden scrollbar-none">
+        {renderGroup('Main', mainNav)}
+        <div className="h-px bg-[var(--border-subtle)] mx-2" />
+        {renderGroup('Study & AI', intelligenceNav)}
+        {isAdmin && (
+          <>
+            <div className="h-px bg-[var(--border-subtle)] mx-2" />
+            {renderGroup('Admin', adminNav)}
+          </>
+        )}
+      </nav>
+
+      {/* Bottom section */}
+      <div className="p-2.5 border-t border-[var(--border-subtle)] space-y-1 shrink-0">
+        {bottomNav.map((item) => {
+          const active = isActive(item.path);
+          return (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              title={collapsed ? item.label : undefined}
+              aria-label={collapsed ? item.label : undefined}
+              className={`flex items-center gap-3 px-3 py-2 rounded-xl transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                collapsed ? 'justify-center px-2' : ''
+              } ${
+                active
+                  ? 'bg-[var(--surface-2)] border border-[var(--border-strong)] text-[var(--text-primary)] font-semibold'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)]/70 border border-transparent font-medium'
+              }`}
+            >
+              <item.icon style={{ width: 17, height: 17 }} strokeWidth={active ? 2.2 : 1.8} />
+              {!collapsed && <span className="text-[13px] truncate">{item.label}</span>}
+            </NavLink>
+          );
+        })}
+
+        <button
+          type="button"
+          onClick={async () => {
+            await turso.auth.signOut();
+            window.location.href = '/auth.html';
+          }}
+          title={collapsed ? 'Log out' : undefined}
+          aria-label="Log out"
+          className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-[var(--text-secondary)] hover:text-rose-500 hover:bg-rose-500/10 transition-colors duration-150 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
+            collapsed ? 'justify-center px-2' : ''
+          }`}
+        >
+          <LogOut style={{ width: 17, height: 17 }} strokeWidth={1.8} />
+          {!collapsed && <span className="text-[13px] truncate">Logout</span>}
+        </button>
+      </div>
+    </aside>
+  );
+};

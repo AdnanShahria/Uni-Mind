@@ -1,7 +1,7 @@
 import { Brain, ChevronRight, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 
-import { callAI, AGENT_ROUTER_API_KEY, GROQ_API_KEY } from '../../utils/aiClient';
+import { callAI } from '../../utils/aiClient';
 
 export const AIInsights = ({ tasks, goals }: { tasks: any[], goals: any[] }) => {
   const [insight, setInsight] = useState<string>('');
@@ -18,19 +18,15 @@ export const AIInsights = ({ tasks, goals }: { tasks: any[], goals: any[] }) => 
       Tasks: ${JSON.stringify(tasks.map(t => ({ title: t.title, status: t.status, priority: t.priority })))}
       Goals: ${JSON.stringify(goals.map(g => ({ goal: g.goal, progress: g.progress })))}`;
 
-      if (AGENT_ROUTER_API_KEY || GROQ_API_KEY) {
-        const insightContent = await callAI(
-          [{ role: 'user', content: prompt }],
-          {
-            groqModel: 'llama-3.1-8b-instant',
-            temperature: 0.7,
-            max_tokens: 150
-          }
-        );
-        setInsight(insightContent || "Keep up the good work!");
-      } else {
-         setInsight("Keep up the good work! Add your API keys to get personalized insights.");
-      }
+      const insightContent = await callAI(
+        [{ role: 'user', content: prompt }],
+        {
+          groqModel: 'llama-3.1-8b-instant',
+          temperature: 0.7,
+          max_tokens: 150
+        }
+      );
+      setInsight(insightContent || "Keep up the good work!");
     } catch (e) {
       setInsight("Keep up the good work and stay focused on your goals!");
     } finally {

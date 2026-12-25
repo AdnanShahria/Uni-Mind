@@ -1,4 +1,4 @@
-import { generateUUID, verifyToken, corsHeaders } from '../utils';
+import { generateUUID, requireAuth, jsonResponse, corsHeaders } from '../utils';
 
 import type { Env } from '../index';
 
@@ -46,9 +46,10 @@ export async function handleApiRoutes(url: URL, request: Request, db: any, env: 
   }
 
   if (url.pathname.startsWith("/api/folders")) {
-    const payload = await verifyToken(request, env.JWT_SECRET || 'fallback_secret_do_not_use_in_prod');
+    let payload;
+    try { payload = await requireAuth(request, env); } catch (err: any) { return jsonResponse({ error: err.message }, 500); }
     if (!payload) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
+      return jsonResponse({ error: "Unauthorized" }, 401);
     }
 
     try {
@@ -87,9 +88,10 @@ export async function handleApiRoutes(url: URL, request: Request, db: any, env: 
   }
 
   if (url.pathname.startsWith("/api/notes")) {
-    const payload = await verifyToken(request, env.JWT_SECRET || 'fallback_secret_do_not_use_in_prod');
+    let payload;
+    try { payload = await requireAuth(request, env); } catch (err: any) { return jsonResponse({ error: err.message }, 500); }
     if (!payload) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
+      return jsonResponse({ error: "Unauthorized" }, 401);
     }
 
     try {
@@ -152,9 +154,10 @@ export async function handleApiRoutes(url: URL, request: Request, db: any, env: 
   }
 
   if (url.pathname.startsWith("/api/tasks")) {
-    const payload = await verifyToken(request, env.JWT_SECRET || 'fallback_secret_do_not_use_in_prod');
+    let payload;
+    try { payload = await requireAuth(request, env); } catch (err: any) { return jsonResponse({ error: err.message }, 500); }
     if (!payload) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
+      return jsonResponse({ error: "Unauthorized" }, 401);
     }
 
     try {
@@ -210,10 +213,11 @@ export async function handleApiRoutes(url: URL, request: Request, db: any, env: 
     }
   }
 
-  if (url.pathname.startsWith("/api/flashcards")) {
-    const payload = await verifyToken(request, env.JWT_SECRET || 'fallback_secret_do_not_use_in_prod');
+  if (url.pathname.startsWith("/api/flashcards") && url.pathname !== "/api/flashcards/review") {
+    let payload;
+    try { payload = await requireAuth(request, env); } catch (err: any) { return jsonResponse({ error: err.message }, 500); }
     if (!payload) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
+      return jsonResponse({ error: "Unauthorized" }, 401);
     }
 
     try {

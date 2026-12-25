@@ -1,6 +1,10 @@
 import { motion } from 'framer-motion';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { Flag } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { turso } from '../utils/tursoClient';
+import { authHeaders } from '../utils/aiClient';
+import { SpringModal } from '../components/libraries/transitions/SpringModal';
 
 // Feed Components
 import { PostInput } from '../components/feed/PostInput';
@@ -15,8 +19,13 @@ import { useTopBarContext } from '../contexts/TopBarContext';
 export const FeedPage = () => {
   const [posts, setPosts] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState('For You');
   const [activeTag, setActiveTag] = useState<string | null>(null);
+  const [reportTarget, setReportTarget] = useState<any | null>(null);
+  const [reportReason, setReportReason] = useState('Spam or misleading content');
+  const [reportNote, setReportNote] = useState('');
+  const [isSubmittingReport, setIsSubmittingReport] = useState(false);
   const { setLeftContent } = useTopBarContext();
 
   useEffect(() => {
@@ -31,6 +40,28 @@ export const FeedPage = () => {
     return () => setLeftContent(null);
   }, [setLeftContent]);
 
+  const fetchConnections = useCallback(async (uid: string) => {
+    try {
+      const { data: conns } = await turso.from('connections').select('*');
+      if (Array.isArray(conns)) {
+        const accepted = new Set<string>([uid]);
+        conns.forEach((c: any) => {
+          const isAccepted = String(c.status || '').toLowerCase() === 'accepted';
+          if (!isAccepted) return;
+          if (c.requester_id === uid && c.receiver_id) accepted.add(c.receiver_id);
+          if (c.receiver_id === uid && c.requester_id) accepted.add(c.requester_id);
+          if (c.user_id === uid && c.friend_id) accepted.add(c.friend_id);
+          if (c.friend_id === uid && c.user_id) accepted.add(c.user_id);
+        });
+        setFollowingIds(accepted);
+      } else {
+        setFollowingIds(new Set([uid]));
+      }
+    } catch {
+      setFollowingIds(new Set([uid]));
+    }
+  }, []);
+
   useEffect(() => {
     // Get current user session
     const getUser = async () => {
@@ -40,12 +71,41 @@ export const FeedPage = () => {
         if (profile && profile.avatar_url) {
           user.user_metadata = { ...user.user_metadata, avatar_url: profile.avatar_url };
         }
+        fetchConnections(user.id);
       }
       setCurrentUser(user);
     };
     getUser();
     fetchPosts();
-  }, []);
+  }, [fetchConnections]);
+
+  const handleSubmitReport = async () => {
+    if (!reportTarget) return;
+    setIsSubmittingReport(true);
+    try {
+      const res = await fetch('/api/reports', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          target_type: 'post',
+          target_id: reportTarget.id,
+          target_preview: (reportTarget.title || reportTarget.content || '').slice(0, 180),
+          reason: reportNote.trim() ? `${reportReason}: ${reportNote.trim()}` : reportReason,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json.error) {
+        throw new Error(json.error || 'Failed to submit report');
+      }
+      toast.success('Report submitted for moderation review.');
+      setReportTarget(null);
+      setReportNote('');
+    } catch (err: any) {
+      toast.error(err.message || 'Could not submit report');
+    } finally {
+      setIsSubmittingReport(false);
+    }
+  };
 
   const fetchPosts = async () => {
     // First try with users join
@@ -104,8 +164,10 @@ export const FeedPage = () => {
       return result.filter(post => post.parsedTags.length > 0).sort((a, b) => b.parsedTags.length - a.parsedTags.length);
     }
     if (activeTab === 'Following') {
-      // Mock empty state for following until connections are fully implemented
-      return []; 
+      if (!currentUser) return [];
+      return result.filter(
+        post => post.author_id === currentUser.id || followingIds.has(post.author_id)
+      );
     }
 
     // 3. 'For You' Machine Learning Mock Recommendation Algorithm
@@ -163,11 +225,25 @@ export const FeedPage = () => {
           {/* Posts List */}
           {filteredPosts.length === 0 ? (
             <div className="p-8 text-center text-slate-500 font-poppins text-sm border border-white/[0.06] rounded-2xl border-dashed">
-              No posts found.
+              {activeTab === 'Following'
+                ? 'No posts from your connected scholars yet. Connect with peers to see their updates here.'
+                : 'No posts found.'}
             </div>
           ) : (
             filteredPosts.map((post, i) => (
-              <PostCard key={post.id} post={post} index={i} currentUser={currentUser} />
+              <div key={post.id} className="relative group/feeditem">
+                <PostCard post={post} index={i} currentUser={currentUser} />
+                {currentUser && post.author_id !== currentUser.id && (
+                  <button
+                    onClick={() => setReportTarget(post)}
+                    title="Report post to moderators"
+                    className="absolute top-4 right-14 flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 opacity-0 group-hover/feeditem:opacity-100 focus:opacity-100 transition-all"
+                  >
+                    <Flag className="w-3 h-3" />
+                    <span className="hidden sm:inline">Report</span>
+                  </button>
+                )}
+              </div>
             ))
           )}
         </div>
@@ -181,6 +257,60 @@ export const FeedPage = () => {
           <SuggestedGroups />
         </div>
       </div>
+
+      <SpringModal
+        isOpen={!!reportTarget}
+        onClose={() => { setReportTarget(null); setReportNote(''); }}
+        title="Report Post"
+        subtitle="Help keep the Uni-Mind academic community respectful and accurate."
+        size="sm"
+      >
+        <div className="space-y-4 font-poppins">
+          <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] text-xs text-slate-300 line-clamp-3">
+            {reportTarget?.title ? <strong className="text-white block mb-1">{reportTarget.title}</strong> : null}
+            {reportTarget?.content || 'Selected post'}
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-400 mb-1.5">Reason</label>
+            <select
+              value={reportReason}
+              onChange={(e) => setReportReason(e.target.value)}
+              className="w-full rounded-xl bg-slate-900 border border-white/10 px-3 py-2.5 text-sm text-white outline-none focus:border-primary/50"
+            >
+              <option>Spam or misleading content</option>
+              <option>Academic dishonesty / plagiarism</option>
+              <option>Harassment or hate speech</option>
+              <option>Inappropriate or off-topic</option>
+              <option>Copyright violation</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-400 mb-1.5">Additional context (optional)</label>
+            <textarea
+              value={reportNote}
+              onChange={(e) => setReportNote(e.target.value)}
+              rows={3}
+              placeholder="Briefly describe the issue..."
+              className="w-full rounded-xl bg-slate-900 border border-white/10 px-3 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-primary/50 resize-none"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              onClick={() => { setReportTarget(null); setReportNote(''); }}
+              className="px-4 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleSubmitReport}
+              disabled={isSubmittingReport}
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 transition-colors disabled:opacity-50"
+            >
+              {isSubmittingReport ? 'Submitting...' : 'Submit Report'}
+            </button>
+          </div>
+        </div>
+      </SpringModal>
     </motion.div>
   );
 };

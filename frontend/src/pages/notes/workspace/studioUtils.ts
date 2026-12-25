@@ -1,41 +1,14 @@
-import { callAI, AGENT_ROUTER_API_KEY, GROQ_API_KEY } from '../../../utils/aiClient';
+import { callAI } from '../../../utils/aiClient';
 
 const callGroq = async (prompt: string, model: string = 'llama-3.1-8b-instant', responseFormat?: any) => {
-  if (!AGENT_ROUTER_API_KEY && !GROQ_API_KEY) {
-    // Return mock responses to allow users to see the Studio features without an API key.
-    console.warn("API Keys are missing. Returning a mock response for demonstration.");
-    return generateMockResponse(prompt);
-  }
-
-  try {
-    return await callAI(
-      [{ role: 'user', content: prompt }],
-      {
-        groqModel: model,
-        responseFormat,
-        provider: 'agent-router'
-      }
-    );
-  } catch (error) {
-    console.error(error);
-    throw error;
-  }
-};
-
-// Helper to generate mock responses
-const generateMockResponse = (prompt: string) => {
-  if (prompt.includes('Study Guide')) {
-    return `# Study Guide (Mock)\n\n## Executive Summary\nThis is a mock study guide because the Groq API key is missing. Add \`VITE_GROQ_API_KEY\` to your \`.env\` file for real AI generation.\n\n## Core Concepts\n- **Mock Concept 1:** Definition of mock concept 1.\n- **Mock Concept 2:** Definition of mock concept 2.\n\n## Concept Mindmap\n\`\`\`mermaid\nmindmap\n  root((Topic))\n    Subtopic A\n    Subtopic B\n\`\`\`\n\n## Critical Questions\n1. What is the meaning of life? (42)\n2. How does this mock data look?`;
-  } else if (prompt.includes('mindmap diagram')) {
-    return `mindmap\n  root((Topic))\n    Subtopic A\n      Detail 1\n      Detail 2\n    Subtopic B\n      Detail 3`;
-  } else if (prompt.includes('Slide Deck')) {
-    return `## Slide 1: Introduction\n- Welcome to the mock presentation.\n- No API key was provided.\n\n---\n\n## Slide 2: Data Distribution\n- Here is a mock pie chart.\n\n\`\`\`mermaid\npie title Mock Data Distribution\n  "Category A" : 40\n  "Category B" : 60\n\`\`\`\n\n---\n\n## Slide 3: Conclusion\n- Thanks for viewing the mock slides!`;
-  } else if (prompt.includes('formal, analytical report')) {
-    return `# Analytical Report (Mock)\n\n## Introduction\nThis report was generated as a placeholder because the Groq API key is missing.\n\n## Project Timeline\n\`\`\`mermaid\ngantt\n  title Mock Project Timeline\n  dateFormat  YYYY-MM-DD\n  section Phase 1\n  Task 1           :a1, 2023-01-01, 30d\n\`\`\`\n\n## Methodology\nWe used hardcoded strings to generate this text.\n\n## Conclusion\nPlease add your API key for a real report.`;
-  } else if (prompt.includes('dialogue script')) {
-    return `Alex: Hey Sam, this is a mock audio because the API key is missing!\nSam: That's right Alex. We still want to show the interface working so you can hear the TTS play this text.`;
-  }
-  return "This is a mock response because the Groq API key is missing.";
+  return await callAI(
+    [{ role: 'user', content: prompt }],
+    {
+      groqModel: model,
+      responseFormat,
+      provider: 'agent-router'
+    }
+  );
 };
 
 export const generateStudyGuide = async (title: string, content: string): Promise<string> => {

@@ -8,7 +8,7 @@ import { Sparkles, X, MessageCircle, Edit, MoreHorizontal } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTopBarContext } from '../../contexts/TopBarContext';
 
-import { callAI, AGENT_ROUTER_API_KEY, GROQ_API_KEY } from '../../utils/aiClient';
+import { callAI, authHeaders } from '../../utils/aiClient';
 
 export const MessagesPage = () => {
   const [dbConversations, setDbConversations] = useState<any[]>([]);
@@ -53,51 +53,35 @@ export const MessagesPage = () => {
     return () => setLeftContent(null);
   }, [setIsNewChatOpen, setLeftContent]);
 
-  const fetchConversations = async (userId: string) => {
-    const { data: userConvs } = await turso
-      .from('conversation_members')
-      .select('conversation_id')
-      .eq('user_id', userId);
-
-    if (userConvs && userConvs.length > 0) {
-      const convIds = userConvs.map((c: any) => c.conversation_id);
-      const convPromises = convIds.map((id: string) =>
-        turso.from('conversations').select('*').eq('id', id).single().then((res: any) => res.data)
-      );
-      const convData = await Promise.all(convPromises);
-      const validConvs = convData.filter(Boolean);
-      validConvs.sort((a: any, b: any) => new Date(b.updated_at || 0).getTime() - new Date(a.updated_at || 0).getTime());
-
-      if (validConvs.length > 0) {
-        const convsWithNames = await Promise.all(validConvs.map(async (c: any) => {
-          if (c.type !== 'group' && !c.name) {
-             const { data: members } = await turso.from('conversation_members')
-               .select('user_id')
-               .eq('conversation_id', c.id)
-               .neq('user_id', userId);
-             if (members && members.length > 0) {
-               const otherUserId = members[0].user_id;
-               const { data: user } = await turso.from('users').select('name').eq('id', otherUserId).single();
-               if (user && user.name) {
-                 return { ...c, name: user.name };
-               }
-             }
-          }
-          return c;
-        }));
-
-        setDbConversations(convsWithNames.map((c: any) => ({
-          id: c.id,
-          name: c.name || 'Direct Message',
-          avatar: c.name ? c.name.substring(0, 2).toUpperCase() : 'DM',
-          color: 'from-emerald-500 to-teal-500',
-          lastMsg: '...',
-          time: 'Just now',
-          unread: 0,
-          online: false,
-          isGroup: c.type === 'group'
-        })));
+  const fetchConversations = async () => {
+    try {
+      const res = await fetch('/api/chat/conversations', { headers: authHeaders() });
+      if (!res.ok) return;
+      const json = await res.json();
+      const rows = json?.data || [];
+      if (Array.isArray(rows)) {
+        setDbConversations(
+          rows.map((c: any) => {
+            const displayName = c.display_name || c.name || c.other_user_name || 'Direct Message';
+            const lastTime = c.last_message_at || c.updated_at;
+            return {
+              id: c.id,
+              name: displayName,
+              avatar: displayName.substring(0, 2).toUpperCase(),
+              color: c.type === 'group' ? 'from-indigo-500 to-purple-500' : 'from-emerald-500 to-teal-500',
+              lastMsg: c.last_message || 'No messages yet',
+              time: lastTime
+                ? new Date(lastTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                : 'New',
+              unread: Number(c.unread_count || 0),
+              online: false,
+              isGroup: c.type === 'group',
+            };
+          })
+        );
       }
+    } catch (e) {
+      console.error('Failed to fetch conversations:', e);
     }
   };
 
@@ -109,18 +93,13 @@ export const MessagesPage = () => {
         return;
       }
       setCurrentUser(user);
-      await fetchConversations(user.id);
+      await fetchConversations();
       setIsLoading(false);
     };
     init();
   }, []);
 
   const generateSmartReplies = async (lastMsgContent: string) => {
-    if (!AGENT_ROUTER_API_KEY && !GROQ_API_KEY) {
-      setSmartReplies(["Yes, definitely!", "I'll check and let you know.", "Could you clarify?"]);
-      return;
-    }
-    
     const prompt = `Generate 3 short, conversational reply suggestions (max 5 words each) to the following message. Return ONLY a JSON array of strings, nothing else. Message: "${lastMsgContent}"`;
     
     try {
@@ -143,35 +122,36 @@ export const MessagesPage = () => {
   };
 
   const fetchMessages = async (convId: string, userId: string) => {
-    const { data } = await turso
-      .from('messages')
-      .select('*')
-      .eq('conversation_id', convId)
-      .order('created_at', { ascending: true });
-    
-    if (data) {
-      const senderIds = Array.from(new Set(data.map((m: any) => m.sender_id)));
-      const senderNames: Record<string, string> = {};
-      
-      await Promise.all(senderIds.map(async (sid: any) => {
-         const { data: u } = await turso.from('users').select('name').eq('id', sid).single();
-         if (u && u.name) {
-            senderNames[sid] = u.name;
-         }
-      }));
+    try {
+      const res = await fetch(`/api/chat/messages?conversation_id=${encodeURIComponent(convId)}`, {
+        headers: authHeaders(),
+      });
+      if (!res.ok) return;
+      const json = await res.json();
+      const data = json?.data || [];
 
-      const msgs = data.map((m: any) => ({
-        id: m.id,
-        sender: m.users?.name || senderNames[m.sender_id] || 'Unknown',
-        content: m.content,
-        time: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        isOwn: m.sender_id === userId,
-        read: m.is_read,
-        metadata: m.metadata ? JSON.parse(m.metadata) : {}
-      }));
+      const msgs = data.map((m: any) => {
+        let parsedMeta: any = {};
+        if (typeof m.metadata === 'string') {
+          try { parsedMeta = JSON.parse(m.metadata); } catch { parsedMeta = {}; }
+        } else if (m.metadata && typeof m.metadata === 'object') {
+          parsedMeta = m.metadata;
+        }
+        return {
+          id: m.id,
+          sender: m.sender_name || m.users?.name || 'Scholar',
+          content: m.content,
+          time: m.created_at
+            ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            : '',
+          isOwn: m.sender_id === userId,
+          read: Boolean(m.is_read),
+          metadata: parsedMeta,
+        };
+      });
       setDbMessages(msgs);
 
-      // Set last AI reply for smart suggestions
+      // Set last message for smart suggestions
       if (msgs.length > 0) {
         const lastMsg = msgs[msgs.length - 1];
         if (!lastMsg.isOwn && lastMsg.id !== lastAiReplyId) {
@@ -182,24 +162,13 @@ export const MessagesPage = () => {
         }
       }
 
-      // Mark unread messages as read
-      const unreadIds = data.filter((m: any) => !m.is_read && m.sender_id !== userId).map((m: any) => m.id);
-      if (unreadIds.length > 0) {
-        try {
-          await Promise.all(unreadIds.map((id: string) => 
-            turso.from('messages')
-              .update({ is_read: 1 })
-              .eq('id', id)
-          ));
-          
-          // Optimistically update local state
-          setDbMessages(prev => prev.map(m => unreadIds.includes(m.id) ? { ...m, read: true } : m));
-          // Refresh conversation unread badges
-          fetchConversations(userId);
-        } catch (e) {
-          console.error("Failed to mark as read", e);
-        }
+      // Refresh unread counts if server marked messages read
+      const hadUnread = data.some((m: any) => !m.is_read && m.sender_id !== userId);
+      if (hadUnread) {
+        fetchConversations();
       }
+    } catch (e) {
+      console.error('Failed to fetch messages:', e);
     }
   };
 
@@ -213,16 +182,26 @@ export const MessagesPage = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeConv, currentUser]);
 
-  // Polling mechanism (every 3 seconds)
-   
+  // Visibility-aware polling (every 6 seconds, paused in background tabs)
   useEffect(() => {
-    const intervalId = setInterval(() => {
-      if (activeConvRef.current && currentUserRef.current) {
-        fetchMessages(activeConvRef.current.id, currentUserRef.current.id);
-        fetchConversations(currentUserRef.current.id); // Also poll for new convs/last msg updates
+    const tick = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (currentUserRef.current) {
+        fetchConversations();
+        if (activeConvRef.current) {
+          fetchMessages(activeConvRef.current.id, currentUserRef.current.id);
+        }
       }
-    }, 3000);
-    return () => clearInterval(intervalId);
+    };
+    const intervalId = setInterval(tick, 6000);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') tick();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -240,7 +219,7 @@ export const MessagesPage = () => {
       toast.error('Failed to send message');
       throw error;
     } else {
-      // Optimistically fetch messages
+      // Refresh messages immediately
       fetchMessages(activeConv.id, currentUser.id);
       
       // Update conversation updated_at for sorting
@@ -248,7 +227,7 @@ export const MessagesPage = () => {
         .update({ updated_at: new Date().toISOString() })
         .eq('id', activeConv.id);
         
-      fetchConversations(currentUser.id);
+      fetchConversations();
     }
   };
 
@@ -273,16 +252,6 @@ export const MessagesPage = () => {
       toast.error('No messages to summarize.');
       return;
     }
-    if (!AGENT_ROUTER_API_KEY && !GROQ_API_KEY) {
-      // Mock summary if no API key
-      setIsSummarizing(true);
-      setTimeout(() => {
-        setSummary("- Discussion about recent project deadlines.\n- Someone shared a link to the new documentation.\n- Agreed to meet at 5 PM tomorrow.");
-        setIsSummarizing(false);
-      }, 1500);
-      return;
-    }
-    
     setIsSummarizing(true);
     
     const convoText = dbMessages.map(m => `${m.sender}: ${m.content}`).join('\n');

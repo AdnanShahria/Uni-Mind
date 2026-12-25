@@ -1,9 +1,16 @@
 import { createClient } from "@libsql/client";
-import * as fs from "fs";
-import * as path from "path";
+import dotenv from "dotenv";
+import path from "path";
 
-const DB_URL = "libsql://unimind-adnanshahria2006.aws-ap-south-1.turso.io";
-const DB_AUTH_TOKEN = "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3Nzk4MTIwNDAsImlkIjoiMDE5ZTY1MTAtNWMwMS03N2Q3LWE5MDEtMjRmNDJmOTEyNTE5IiwicmlkIjoiMGQ3Yjc4OGQtZWUxNy00M2Q5LWIxNjQtNDUwNWJiMGQ5MjVlIn0.fsSzdDyIlKc1EsW1TMnDxuUnVdd1y2Xarc2paHV_jcvcETaY5TvmN4DSnhd9Sf7xUCTuax0OJhKmDMxHs8XqDQ";
+dotenv.config({ path: path.resolve(process.cwd(), ".dev.vars") });
+
+const DB_URL = process.env.TURSO_DATABASE_URL;
+const DB_AUTH_TOKEN = process.env.TURSO_AUTH_TOKEN;
+
+if (!DB_URL || !DB_AUTH_TOKEN) {
+  console.error("Missing TURSO_DATABASE_URL or TURSO_AUTH_TOKEN in .dev.vars");
+  process.exit(1);
+}
 
 async function main() {
   const turso = createClient({

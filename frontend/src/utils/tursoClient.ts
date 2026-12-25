@@ -239,10 +239,10 @@ export const turso: any = {
           }
           
           if (table === 'posts' && builder._action === 'select') {
-            const res = await fetch(`${API_URL}/api/feed`);
-            const json = await res.json();
-            if (json.success) {
-              result.data = json.data.map((p: any) => ({
+            const res = await fetch(`${API_URL}/api/feed`, { headers });
+            const json = await res.json().catch(() => ({}));
+            if (res.ok && json.success) {
+              result.data = (json.data || []).map((p: any) => ({
                 ...p,
                 users: {
                   name: p.author_name,
@@ -251,7 +251,7 @@ export const turso: any = {
                 }
               }));
             } else {
-              result.error = { message: json.error || 'Failed to fetch feed' };
+              result.error = { message: json.error || `Failed to fetch feed (${res.status})` };
             }
 
           } else if (table === 'tasks') {
@@ -292,8 +292,20 @@ export const turso: any = {
           } else if (table === 'metadata_requests') {
             if (builder._action === 'select') {
               const res = await fetch(`${API_URL}/api/metadata-requests`, { headers });
-              const json = await res.json();
-              result.data = json.data || [];
+              const json = await res.json().catch(() => ({}));
+              if (!res.ok || json.error) {
+                result.error = {
+                  message:
+                    json.error ||
+                    (res.status === 401
+                      ? 'Authentication required to view metadata requests.'
+                      : res.status === 403
+                        ? 'Admin access required to view metadata requests.'
+                        : `Failed to fetch metadata requests (${res.status})`)
+                };
+              } else {
+                result.data = json.data || [];
+              }
             } else if (builder._action === 'insert') {
               cachedMetadata = null; // Invalidate cache on insert
               const payload = Array.isArray(builder._data) ? builder._data[0] : builder._data;
@@ -302,19 +314,35 @@ export const turso: any = {
                 headers,
                 body: JSON.stringify(payload)
               });
-              const json = await res.json();
-              result.data = json.data;
+              const json = await res.json().catch(() => ({}));
+              if (!res.ok || json.error) {
+                result.error = { message: json.error || `Failed to submit metadata request (${res.status})` };
+              } else {
+                result.data = json.data;
+              }
             } else if (builder._action === 'update') {
               cachedMetadata = null; // Invalidate cache on update
               const id = builder._eq?.value;
               const payload = builder._data;
-              const res = await fetch(`${API_URL}/api/metadata-requests?id=${id}`, {
+              const res = await fetch(`${API_URL}/api/metadata-requests?id=${encodeURIComponent(id ?? '')}`, {
                 method: 'PUT',
                 headers,
                 body: JSON.stringify(payload)
               });
-              const json = await res.json();
-              result.data = json.data;
+              const json = await res.json().catch(() => ({}));
+              if (!res.ok || json.error) {
+                result.error = {
+                  message:
+                    json.error ||
+                    (res.status === 401
+                      ? 'Authentication required to update metadata requests.'
+                      : res.status === 403
+                        ? 'Admin access required to update metadata requests.'
+                        : `Failed to update metadata request (${res.status})`)
+                };
+              } else {
+                result.data = json.data;
+              }
             }
           } else if (table === 'metadata_approved') {
             if (builder._action === 'select') {
@@ -380,25 +408,27 @@ export const turso: any = {
               let url = `${API_URL}/api/dynamic/${table}`;
               const urlObj = new URL(url, window.location.origin);
               
-              if (method === 'GET' || method === 'DELETE') {
-                 if (builder._eqs) {
-                     builder._eqs.forEach((eq: any) => urlObj.searchParams.append(`eq_${eq.column}`, eq.value));
+              if (method === 'GET' || method === 'DELETE' || method === 'PUT') {
+                 if (builder._eqs && builder._eqs.length > 0) {
+                     builder._eqs.forEach((eq: any) => urlObj.searchParams.append(`eq_${eq.column}`, String(eq.value)));
                  } else if (builder._eq) {
                      urlObj.searchParams.append('eqColumn', builder._eq.column);
-                     urlObj.searchParams.append('eqValue', builder._eq.value);
+                     urlObj.searchParams.append('eqValue', String(builder._eq.value));
                  }
-                 if (builder._neqs) {
-                     builder._neqs.forEach((neq: any) => urlObj.searchParams.append(`neq_${neq.column}`, neq.value));
-                 }
-                 if (builder._ilikes) {
-                     builder._ilikes.forEach((il: any) => urlObj.searchParams.append(`ilike_${il.column}`, il.value.replace(/%/g, '')));
-                 }
-                 if (builder._order) {
-                     urlObj.searchParams.append('order', builder._order.column);
-                     urlObj.searchParams.append('dir', builder._order.ascending ? 'asc' : 'desc');
-                 }
-                 if (builder._limit) {
-                     urlObj.searchParams.append('limit', builder._limit.toString());
+                 if (method === 'GET' || method === 'DELETE') {
+                     if (builder._neqs) {
+                         builder._neqs.forEach((neq: any) => urlObj.searchParams.append(`neq_${neq.column}`, String(neq.value)));
+                     }
+                     if (builder._ilikes) {
+                         builder._ilikes.forEach((il: any) => urlObj.searchParams.append(`ilike_${il.column}`, il.value.replace(/%/g, '')));
+                     }
+                     if (builder._order) {
+                         urlObj.searchParams.append('order', builder._order.column);
+                         urlObj.searchParams.append('dir', builder._order.ascending ? 'asc' : 'desc');
+                     }
+                     if (builder._limit) {
+                         urlObj.searchParams.append('limit', builder._limit.toString());
+                     }
                  }
               }
               url = urlObj.pathname + urlObj.search;
@@ -410,19 +440,29 @@ export const turso: any = {
               
               const options: any = { method, headers };
               if (method !== 'GET' && method !== 'DELETE') {
-                 const payload = Array.isArray(builder._data) ? builder._data[0] : builder._data;
-                 if (method === 'PUT' && builder._eq && builder._eq.column === 'id' && !payload.id) {
-                     payload.id = builder._eq.value;
+                 const rawPayload = Array.isArray(builder._data) ? builder._data[0] : builder._data;
+                 const payload = rawPayload ? { ...rawPayload } : {};
+                 if (method === 'PUT') {
+                     if (builder._eq && builder._eq.column === 'id' && payload.id === undefined) {
+                         payload.id = builder._eq.value;
+                     }
+                     if (builder._eqs && builder._eqs.length > 0) {
+                         builder._eqs.forEach((eq: any) => {
+                             if (payload[eq.column] === undefined) {
+                                 payload[eq.column] = eq.value;
+                             }
+                         });
+                     }
                  }
                  options.body = JSON.stringify(payload);
               }
               
               const res = await fetch(url, options);
-              const json = await res.json();
-              if (json.success) {
+              const json = await res.json().catch(() => ({}));
+              if (res.ok && json.success) {
                 result.data = json.data;
               } else {
-                result.error = { message: json.error };
+                result.error = { message: json.error || `Request failed (${res.status})` };
               }
             }
           }

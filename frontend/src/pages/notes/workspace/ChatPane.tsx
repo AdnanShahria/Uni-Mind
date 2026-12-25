@@ -4,7 +4,7 @@ import { generateStudyGuide, generateMindMap, generateSlideDeck, generateReport,
 import { NoteType } from '../types';
 import { toast } from 'react-hot-toast';
 
-import { callAI, AGENT_ROUTER_API_KEY, GROQ_API_KEY } from '../../../utils/aiClient';
+import { callAI } from '../../../utils/aiClient';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -163,23 +163,16 @@ Answer the user's questions based on this note content. Be concise, helpful, and
         ...updatedMessages.map(m => ({ role: m.role, content: m.content }))
       ];
 
-      if (AGENT_ROUTER_API_KEY || GROQ_API_KEY) {
-        try {
-          const assistantContent = await callAI(apiMessages, {
-            groqModel: 'llama-3.1-8b-instant',
-            temperature: 0.6,
-            max_tokens: 1024,
-            provider: 'agent-router'
-          });
-          setMessages(prev => [...prev, { role: 'assistant', content: assistantContent }]);
-        } catch (error) {
-          setMessages(prev => [...prev, { role: 'assistant', content: 'Failed to get a response. Please try again.' }]);
-        }
-      } else {
-        setMessages(prev => [...prev, {
-          role: 'assistant',
-          content: `I'd love to help with "${trimmed}", but the API keys are not configured. Add \`VITE_AGENT_ROUTER_API_KEY\` to your \`.env\` file to enable AI chat.`
-        }]);
+      try {
+        const assistantContent = await callAI(apiMessages, {
+          groqModel: 'llama-3.1-8b-instant',
+          temperature: 0.6,
+          max_tokens: 1024,
+          provider: 'agent-router'
+        });
+        setMessages(prev => [...prev, { role: 'assistant', content: assistantContent }]);
+      } catch (error) {
+        setMessages(prev => [...prev, { role: 'assistant', content: 'Failed to get a response. Please try again.' }]);
       }
     } catch (err) {
       console.error('Chat error:', err);

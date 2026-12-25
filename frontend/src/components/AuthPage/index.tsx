@@ -613,18 +613,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     }
   };
 
-  const handleLoginSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validateLogin()) return;
-
+  const performLogin = async (email: string, password: string) => {
     setLoadingStep(0);
     setStatus('loading');
     setErrors({});
 
     try {
       const { data, error } = await turso.auth.signInWithPassword({
-        email: loginForm.email,
-        password: loginForm.password,
+        email,
+        password,
       });
 
       if (error) {
@@ -648,6 +645,17 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       setStatus('idle');
       setErrors({ general: err.message || 'An unexpected error occurred' });
     }
+  };
+
+  const handleLoginSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validateLogin()) return;
+    await performLogin(loginForm.email, loginForm.password);
+  };
+
+  const handleDemoLogin = async (email: string, password: string) => {
+    setLoginForm({ email, password });
+    await performLogin(email, password);
   };
 
   const openMetadataModal = (type: 'institution' | 'major' | 'session' | 'role', action: 'add' | 'rename', oldVal?: string) => {
@@ -791,6 +799,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     errors={errors}
                     handleLoginChange={handleLoginChange}
                     handleLoginSubmit={handleLoginSubmit}
+                    onDemoLogin={handleDemoLogin}
                   />
                 )}
               </motion.div>

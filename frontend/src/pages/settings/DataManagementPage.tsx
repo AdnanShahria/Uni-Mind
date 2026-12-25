@@ -1,24 +1,49 @@
 import { useState } from 'react';
-import { Database, Download, CheckCircle, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Database, Download, CheckCircle, AlertTriangle, RefreshCw, AlertCircle } from 'lucide-react';
 import { SettingsPageLayout } from '../../components/settings/SettingsPageLayout';
-import { turso } from '../../utils/tursoClient';
+import { authHeaders } from '../../utils/aiClient';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export const DataManagementPage = () => {
   const [isExporting, setIsExporting] = useState(false);
   const [exportSuccess, setExportSuccess] = useState(false);
+  const [exportError, setExportError] = useState('');
   const [confirmText, setConfirmText] = useState('');
   const [isResetting, setIsResetting] = useState(false);
   const [resetError, setResetError] = useState('');
   const [resetSuccess, setResetSuccess] = useState(false);
 
-  const handleExport = () => {
+  const handleExport = async () => {
     setIsExporting(true);
-    setTimeout(() => {
-      setIsExporting(false);
+    setExportError('');
+    setExportSuccess(false);
+    try {
+      const res = await fetch('/api/account/export', {
+        method: 'GET',
+        headers: authHeaders(),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.error || `Export failed (${res.status})`);
+      }
+      const data = await res.json();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `unimind-export-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
       setExportSuccess(true);
-      setTimeout(() => setExportSuccess(false), 3000);
-    }, 2000);
+      setTimeout(() => setExportSuccess(false), 4000);
+    } catch (err: any) {
+      setExportError(err.message || 'Failed to export account data.');
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const handleReset = async () => {
@@ -29,31 +54,24 @@ export const DataManagementPage = () => {
     setIsResetting(true);
     setResetError('');
 
-    const { data: { user } } = await turso.auth.getUser();
-    if (!user) {
-      setResetError('Could not identify user. Please refresh and try again.');
+    try {
+      const res = await fetch('/api/account/reset', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ confirm: 'RESET' }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json.error) {
+        throw new Error(json.error || `Reset failed (${res.status})`);
+      }
+      setConfirmText('');
+      setResetSuccess(true);
+      setTimeout(() => setResetSuccess(false), 5000);
+    } catch (err: any) {
+      setResetError(err.message || 'Failed to reset account content.');
+    } finally {
       setIsResetting(false);
-      return;
     }
-
-    // Delete the user's content only — account stays intact
-    const [postsRes, notesRes, commentsRes] = await Promise.all([
-      turso.from('posts').delete().eq('author_id', user.id),
-      turso.from('notes').delete().eq('user_id', user.id),
-      turso.from('post_comments').delete().eq('user_id', user.id),
-    ]);
-
-    const err = postsRes.error || notesRes.error || commentsRes.error;
-    if (err) {
-      setResetError(err.message);
-      setIsResetting(false);
-      return;
-    }
-
-    setIsResetting(false);
-    setConfirmText('');
-    setResetSuccess(true);
-    setTimeout(() => setResetSuccess(false), 5000);
   };
 
   return (
@@ -65,11 +83,11 @@ export const DataManagementPage = () => {
           <div>
             <h3 className="text-lg font-bold text-white font-outfit mb-1">Export Academic Data</h3>
             <p className="text-xs text-slate-400 font-poppins mb-4 leading-relaxed">
-              Download a copy of your posts, comments, notes, and profile data in JSON format. This process may take a few minutes.
+              Download a complete copy of your profile, notes, flashcards, tasks, posts, and study sessions as a JSON file.
             </p>
             <button
               onClick={handleExport}
-              disabled={isExporting || exportSuccess}
+              disabled={isExporting}
               className="flex items-center gap-2 px-5 py-2.5 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-400 text-sm font-semibold rounded-xl transition-all font-poppins disabled:opacity-50"
             >
               {isExporting ? (
@@ -79,8 +97,14 @@ export const DataManagementPage = () => {
               ) : (
                 <Download className="w-4 h-4" />
               )}
-              {isExporting ? 'Preparing Download...' : exportSuccess ? 'Export Sent to Email' : 'Request Data Export'}
+              {isExporting ? 'Preparing Download...' : exportSuccess ? 'JSON Downloaded' : 'Download Data Export'}
             </button>
+            {exportError && (
+              <p className="mt-3 text-xs text-rose-400 font-poppins flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                {exportError}
+              </p>
+            )}
           </div>
 
           {/* Reset Zone */}
@@ -90,9 +114,9 @@ export const DataManagementPage = () => {
               Reset Account
             </h3>
             <p className="text-xs text-slate-400 font-poppins mb-1 leading-relaxed">
-              This will permanently erase all your <span className="text-slate-200 font-medium">posts, notes, and comments</span> — but your account, profile, and login will remain untouched.
+              This will permanently erase all your <span className="text-slate-200 font-medium">posts, notes, flashcards, tasks, and comments</span> — while keeping your account, profile, and login intact.
             </p>
-            <p className="text-xs text-amber-400/70 font-poppins mb-4">You will not be signed out and no data will be sent to us.</p>
+            <p className="text-xs text-amber-400/70 font-poppins mb-4">You will remain signed in.</p>
 
             <div className="p-5 rounded-xl bg-amber-500/[0.06] border border-amber-500/20 max-w-sm">
               <p className="text-xs text-amber-200 font-poppins mb-2 font-medium">

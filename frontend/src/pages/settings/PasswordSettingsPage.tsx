@@ -1,31 +1,50 @@
 import { useState } from 'react';
-import { Lock, CheckCircle, AlertCircle } from 'lucide-react';
-import { turso } from '../../utils/tursoClient';
+import { Lock, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
+import { authHeaders } from '../../utils/aiClient';
 import { SettingsPageLayout } from '../../components/settings/SettingsPageLayout';
 
 export const PasswordSettingsPage = () => {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [isUpdating, setIsUpdating] = useState(false);
   const [passwordStatus, setPasswordStatus] = useState<{type: 'success' | 'error', msg: string} | null>(null);
 
   const handleUpdatePassword = async () => {
+    setPasswordStatus(null);
+    if (!currentPassword) {
+      setPasswordStatus({ type: 'error', msg: 'Please enter your current password.' });
+      return;
+    }
     if (newPassword !== confirmPassword) {
       setPasswordStatus({ type: 'error', msg: 'New passwords do not match.' });
       return;
     }
     if (newPassword.length < 6) {
-      setPasswordStatus({ type: 'error', msg: 'Password must be at least 6 characters.' });
+      setPasswordStatus({ type: 'error', msg: 'New password must be at least 6 characters.' });
       return;
     }
-    const { error } = await turso.auth.updateUser({ password: newPassword });
-    if (error) {
-      setPasswordStatus({ type: 'error', msg: error.message });
-    } else {
-      setPasswordStatus({ type: 'success', msg: 'Password updated successfully.' });
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
+
+    setIsUpdating(true);
+    try {
+      const res = await fetch('/auth/change-password', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json.error) {
+        setPasswordStatus({ type: 'error', msg: json.error || 'Failed to update password.' });
+      } else {
+        setPasswordStatus({ type: 'success', msg: json.message || 'Password updated successfully.' });
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+      }
+    } catch (err: any) {
+      setPasswordStatus({ type: 'error', msg: err.message || 'Network error while updating password.' });
+    } finally {
+      setIsUpdating(false);
     }
   };
 
@@ -73,8 +92,13 @@ export const PasswordSettingsPage = () => {
             </div>
           )}
 
-          <button onClick={handleUpdatePassword} className="px-5 py-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 text-sm font-semibold rounded-xl transition-colors font-poppins">
-            Update Password
+          <button
+            onClick={handleUpdatePassword}
+            disabled={isUpdating}
+            className="flex items-center gap-2 px-5 py-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 text-sm font-semibold rounded-xl transition-colors font-poppins disabled:opacity-50"
+          >
+            {isUpdating && <Loader2 className="w-4 h-4 animate-spin" />}
+            {isUpdating ? 'Updating...' : 'Update Password'}
           </button>
         </div>
       </div>

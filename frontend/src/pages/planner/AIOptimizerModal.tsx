@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Brain, Sparkles, Loader2, X, AlertTriangle, ShieldCheck, PlusCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 
-import { callAI, AGENT_ROUTER_API_KEY, GROQ_API_KEY } from '../../utils/aiClient';
+import { callAI } from '../../utils/aiClient';
 
 export interface ProposedTask {
   title: string;
@@ -59,43 +59,17 @@ export const AIOptimizerModal = ({ isOpen, onClose, tasks, goals, longTermGoals,
       }
       Do not return any other conversational text. Return ONLY valid, stringified JSON. Ensure suggested_tasks is an array.`;
 
-      if (AGENT_ROUTER_API_KEY || GROQ_API_KEY) {
-        const responseContent = await callAI(
-          [{ role: 'user', content: prompt }],
-          {
-            groqModel: 'llama-3.3-70b-versatile',
-            temperature: 0.3,
-            responseFormat: { type: "json_object" }
-          }
-        );
-        const jsonResponse = JSON.parse(responseContent || '{}');
-        setReport(jsonResponse);
-      } else {
-        // Fallback demo mock report if key is not configured
-        const tomorrow = new Date();
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        
-        setTimeout(() => {
-          setReport({
-            workload_status: "Balanced",
-            workload_comment: "You have currently allocated 4.5 hours of active study segments. This is a highly sustainable workload.",
-            unlinked_warning: "2 weekly goals have no direct tasks scheduled this week. Consider creating study segments for them.",
-            ai_tips: [
-              "Schedule a core 2-hour deep study block for your research papers on Wednesday.",
-              "Wrap up your AI tutor sessions earlier in the week to avoid weekend rushes."
-            ],
-            suggested_distribution: [
-              { day: "Monday", focus: "Problem Sets & Core Tasks", hours: 1.5 },
-              { day: "Tuesday", focus: "Weekly Goal Alignment", hours: 1 },
-              { day: "Wednesday", focus: "Deep Research Blocks", hours: 2.0 }
-            ],
-            suggested_tasks: [
-              { title: "Complete CS assignment draft", date: tomorrow.toISOString(), estimated_hours: 2 },
-              { title: "Review Math Chapter 5", date: tomorrow.toISOString(), estimated_hours: 1.5 }
-            ]
-          });
-        }, 1200);
-      }
+      const responseContent = await callAI(
+        [{ role: 'user', content: prompt }],
+        {
+          groqModel: 'llama-3.3-70b-versatile',
+          temperature: 0.3,
+          responseFormat: { type: "json_object" }
+        }
+      );
+      const jsonMatch = (responseContent || '').match(/\{[\s\S]*\}/);
+      const jsonResponse = JSON.parse(jsonMatch ? jsonMatch[0] : (responseContent || '{}'));
+      setReport(jsonResponse);
     } catch (e) {
       console.error(e);
       setReport({

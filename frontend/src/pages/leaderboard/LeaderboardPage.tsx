@@ -4,7 +4,7 @@ import { turso } from '../../utils/tursoClient';
 import { Podium } from './Podium';
 import { RankList } from './RankList';
 import { TrophyRoom } from './TrophyRoom';
-import { Trophy, Users, Globe, Info, Search, Filter, X } from 'lucide-react';
+import { Trophy, Users, Globe, Info, Search, Filter, X, BadgeCheck } from 'lucide-react';
 import { useTopBarContext } from '../../contexts/TopBarContext';
 
 const stagger = {
@@ -55,7 +55,7 @@ export const LeaderboardPage = () => {
           if (authUser) setCurrentUser(authUser);
         }
 
-        let query = turso.from('users').select('id, name, knowledge_score, study_streak, badges, institution, major, session');
+        let query = turso.from('users').select('id, name, knowledge_score, study_streak, badges, institution, major, session, verified_educator');
 
         if (activeTab === 'university' && authUser?.user_metadata?.institution) {
           query = query.eq('institution', authUser.user_metadata.institution);
@@ -79,24 +79,32 @@ export const LeaderboardPage = () => {
           .limit(50);
           
         if (topUsers) {
-          // Format them
+          // Format with deterministic ranking indicators (no random flicker)
           const formatted = topUsers.map((u: any, index: number) => {
             let badgesArr: any[] = [];
             try {
-              badgesArr = u.badges ? JSON.parse(u.badges) : [];
-            } catch (e) {
-              // ignore error
+              badgesArr = Array.isArray(u.badges) ? u.badges : (u.badges ? JSON.parse(u.badges) : []);
+            } catch {
+              badgesArr = [];
             }
+
+            const streak = Number(u.study_streak || 0);
+            const rank = index + 1;
+            const trend: 'up' | 'down' | 'same' =
+              rank === 1 ? 'up' : streak >= 7 || rank <= 3 ? 'up' : 'same';
 
             return {
               id: u.id,
-              name: u.name?.split(' ')[0] || 'Anonymous',
-              score: u.knowledge_score || 0,
-              streak: u.study_streak || 0,
-              avatar: null, // Mocks for now
-              rank: index + 1,
-              trend: index === 0 ? 'same' : (Math.random() > 0.6 ? 'up' : 'down') as 'up'|'down'|'same', // mock trend
-              badges: badgesArr
+              name: u.name?.split(' ')[0] || 'Scholar',
+              fullName: u.name || 'Scholar',
+              score: Number(u.knowledge_score || 0),
+              streak,
+              avatar: u.avatar_url || null,
+              rank,
+              trend,
+              badges: badgesArr,
+              verifiedEducator: Boolean(u.verified_educator),
+              institution: u.institution || '',
             };
           });
           setUsers(formatted);
@@ -260,7 +268,29 @@ export const LeaderboardPage = () => {
           </div>
 
           {/* Right Sidebar: Trophy Room */}
-          <div className="xl:col-span-1">
+          <div className="xl:col-span-1 space-y-6">
+            {users.some(u => u.verifiedEducator) && (
+              <div className="rounded-2xl bg-[#0A0D1A]/60 border border-white/5 p-5">
+                <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-3">
+                  <BadgeCheck className="w-4 h-4" />
+                  <span>Verified Educators</span>
+                </div>
+                <div className="space-y-2.5">
+                  {users.filter(u => u.verifiedEducator).slice(0, 4).map(u => (
+                    <div key={u.id} className="flex items-center justify-between gap-2 text-xs">
+                      <div className="min-w-0">
+                        <p className="text-white font-medium truncate flex items-center gap-1">
+                          {u.fullName}
+                          <BadgeCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        </p>
+                        <p className="text-[11px] text-slate-500 truncate">{u.institution || 'Uni-Mind Faculty'}</p>
+                      </div>
+                      <span className="text-slate-300 font-semibold tabular-nums shrink-0">{u.score.toLocaleString()}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             <motion.div variants={{ initial: { opacity: 0, x: 20 }, animate: { opacity: 1, x: 0 } }} className="sticky top-6">
               <TrophyRoom earnedBadgeIds={myBadges} />
             </motion.div>

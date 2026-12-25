@@ -1,4 +1,4 @@
-import { corsHeaders, verifyToken } from '../utils';
+import { corsHeaders, requireAuth, jsonResponse } from '../utils';
 
 const LLAMAPARSE_BASE = 'https://api.cloud.llamaindex.ai/api/v1/parsing';
 
@@ -20,9 +20,10 @@ export async function handleLlamaParseRoutes(url: URL, request: Request, env: an
   }
 
   // Enforce auth
-  const payload = await verifyToken(request, env.JWT_SECRET || 'fallback_secret_do_not_use_in_prod');
+  let payload;
+  try { payload = await requireAuth(request, env); } catch (err: any) { return jsonResponse({ error: err.message }, 500); }
   if (!payload) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
+    return jsonResponse({ error: "Unauthorized" }, 401);
   }
 
   // ── LlamaParse Extraction Endpoints ──────────

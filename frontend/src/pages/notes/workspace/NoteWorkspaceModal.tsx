@@ -11,7 +11,7 @@ import { SourcesPane } from './SourcesPane';
 import { EditorPane } from './EditorPane';
 import { ChatPane } from './ChatPane';
 
-import { callAI, AGENT_ROUTER_API_KEY, GROQ_API_KEY } from '../../../utils/aiClient';
+import { callAI } from '../../../utils/aiClient';
 
 const stripHtml = (html: string) => {
   const tmp = document.createElement("DIV");
@@ -21,11 +21,6 @@ const stripHtml = (html: string) => {
 
 async function generateSummary(title: string, content: string): Promise<string> {
   const prompt = `You are an academic note summarizer. Summarize the following note concisely for a university student. Use bullet points for key facts, bold important terms, and keep it under 150 words.\n\nTitle: ${title}\nContent: ${content || 'No content provided — base summary on the title.'}`;
-
-  if (!AGENT_ROUTER_API_KEY && !GROQ_API_KEY) {
-    console.warn("API Keys are missing. Returning a mock summary.");
-    return `**Key Points from "${title}" (Mock Summary):**\n\n- ${title} covers foundational concepts.\n- This is a mock AI summary because the API keys are missing.\n- Add \`VITE_AGENT_ROUTER_API_KEY\` to your \`.env\` file to enable real AI summarization.\n- Connect this topic to adjacent subjects for deeper understanding.`;
-  }
 
   try {
     const summaryContent = await callAI(
@@ -52,15 +47,6 @@ Do not include any other text.
 
 Title: ${title}
 Content: ${content || 'Basic general knowledge about ' + title}`;
-
-  if (!AGENT_ROUTER_API_KEY && !GROQ_API_KEY) {
-    console.warn("API Keys are missing. Returning mock flashcards.");
-    return [
-      { question: `What is the main topic of "${title}"?`, answer: "This is a mock flashcard because the API key is missing." },
-      { question: "How do you enable real AI flashcards?", answer: "Add VITE_AGENT_ROUTER_API_KEY to the .env file." },
-      { question: "Can you list 3 key points?", answer: "Review the bullet points or main headings." }
-    ];
-  }
 
   try {
     const contentStr = await callAI(

@@ -1,12 +1,13 @@
 // API routes for DashboardPage
 import { Client } from "@libsql/client/web";
-import { corsHeaders, verifyToken } from "../../utils";
+import { corsHeaders, requireAuth, jsonResponse } from "../../utils";
 
 export const handleDashboardPageRoute = async (url: URL, request: Request, db: Client | null, env: any): Promise<Response | null> => {
   if (url.pathname === '/api/dashboard/data' && request.method === 'GET') {
-    const payload = await verifyToken(request, env.JWT_SECRET || 'fallback_secret_do_not_use_in_prod');
+    let payload;
+    try { payload = await requireAuth(request, env); } catch (err: any) { return jsonResponse({ error: err.message }, 500); }
     if (!payload) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
+      return jsonResponse({ error: "Unauthorized" }, 401);
     }
     const userId = payload.userId;
 

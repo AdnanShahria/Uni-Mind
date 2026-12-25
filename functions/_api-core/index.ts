@@ -1,5 +1,5 @@
-import { createClient } from "@libsql/client/web";
 import { corsHeaders } from "./utils";
+import { getDbClient } from "./db";
 import { handleAuthRoutes } from "./routes/auth";
 import { handleApiRoutes } from "./routes/api";
 import { handleMetadataRoutes } from "./routes/metadata";
@@ -10,14 +10,15 @@ import { handleLlamaParseRoutes } from "./routes/llamaparse";
 import { handleAiProxyRoutes } from "./routes/aiProxy";
 import { handleWebSearchRoutes } from "./routes/webSearch";
 import { handleImgbbProxyRoutes } from "./routes/imgbbProxy";
+import { handleFeatureRoutes } from "./routes/features";
 
 export interface Env {
   TURSO_DATABASE_URL: string;
   TURSO_AUTH_TOKEN: string;
-  R2_BUCKET_NAME: string;
-  OPENAI_API_KEY: string;
-  LLAMAPARSE_API_KEY: string;
-  VITE_IMGBB_API_KEY: string;
+  R2_BUCKET_NAME?: string;
+  OPENAI_API_KEY?: string;
+  LLAMAPARSE_API_KEY?: string;
+  VITE_IMGBB_API_KEY?: string;
   VITE_AGENT_ROUTER_API_KEY?: string;
   GROQ_API_KEY?: string;
   JWT_SECRET?: string;
@@ -33,34 +34,35 @@ export default {
     }
 
     if (url.pathname === "/status" || url.pathname === "/") {
+      const isLocalBridge = !!(
+        env.TURSO_DATABASE_URL?.startsWith("http://127.0.0.1") ||
+        env.TURSO_DATABASE_URL?.startsWith("http://localhost")
+      );
       return new Response(
         JSON.stringify({
           status: "healthy",
-          workspace: "unimind-backend (turso-edition)",
+          workspace: "unimind-backend (turso-v2)",
           timestamp: new Date().toISOString(),
           configuration: {
             tursoUrlPresent: !!env.TURSO_DATABASE_URL,
             tursoTokenPresent: !!env.TURSO_AUTH_TOKEN,
+            dbMode: isLocalBridge ? "local-sqlite-bridge" : "turso-edge",
+            jwtConfigured: !!env.JWT_SECRET,
+            aiUpstreamConfigured: !!(env.GROQ_API_KEY || env.VITE_AGENT_ROUTER_API_KEY),
             r2BucketNamePresent: !!env.R2_BUCKET_NAME,
-            openaiApiKeyPresent: !!env.OPENAI_API_KEY,
-          }
+          },
         }),
         {
           status: 200,
           headers: {
             ...corsHeaders,
             "Content-Type": "application/json",
-          }
+          },
         }
       );
     }
 
-    const db = (env.TURSO_DATABASE_URL && env.TURSO_AUTH_TOKEN)
-      ? createClient({
-        url: env.TURSO_DATABASE_URL,
-        authToken: env.TURSO_AUTH_TOKEN,
-      })
-      : null;
+    const db = getDbClient(env);
 
     let response = await handleAiProxyRoutes(url, request, env);
     if (response) return response;
@@ -72,6 +74,9 @@ export default {
     if (response) return response;
 
     response = await handleAuthRoutes(url, request, db, env);
+    if (response) return response;
+
+    response = await handleFeatureRoutes(url, request, db, env);
     if (response) return response;
 
     response = await handleApiRoutes(url, request, db, env);
@@ -99,9 +104,8 @@ export default {
         headers: {
           ...corsHeaders,
           "Content-Type": "application/json",
-        }
+        },
       }
     );
-  }
+  },
 };
-

@@ -81,7 +81,10 @@ async function executeParallelWebSearches(queries: string[]): Promise<string[]> 
   try {
     const searchPromises = queries.map(async (query) => {
       try {
-        const res = await fetch(`/api/web-search?q=${encodeURIComponent(query)}`);
+        const token = localStorage.getItem('unimind_token') || '';
+        const res = await fetch(`/api/web-search?q=${encodeURIComponent(query)}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        });
         if (res.ok) {
           const data = await res.json();
           return { query, results: data.results || [] };
@@ -250,6 +253,20 @@ export const AITutorPage = () => {
     setAttachedFiles([]);
     setActiveConvId(null);
   }, [GREETING]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const queryPrompt = params.get('prompt');
+    const statePrompt = (location.state as any)?.initialPrompt;
+    const prefill = (statePrompt || queryPrompt || '').trim();
+    if (prefill) {
+      setInput(prefill);
+      if (statePrompt || queryPrompt) {
+        navigate(location.pathname, { replace: true, state: {} });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state, location.search]);
 
   useEffect(() => {
     if (location.state?.newChat) {

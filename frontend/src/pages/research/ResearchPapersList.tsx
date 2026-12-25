@@ -4,7 +4,7 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
 
-import { callAI, AGENT_ROUTER_API_KEY, GROQ_API_KEY } from '../../utils/aiClient';
+import { callAI } from '../../utils/aiClient';
 
 export const ResearchPapersList = ({ displayPapers }: { displayPapers: any[] }) => {
   const [summarizingId, setSummarizingId] = useState<string | null>(null);
@@ -33,8 +33,6 @@ export const ResearchPapersList = ({ displayPapers }: { displayPapers: any[] }) 
 
     setSummarizingId(paper.id);
     try {
-      if (!AGENT_ROUTER_API_KEY && !GROQ_API_KEY) throw new Error('No API Key');
-
       const summary = await callAI(
         [
           { role: 'system', content: 'You are an expert research assistant. Read the following paper abstract and provide a concise, 3-bullet-point summary of the core findings or contributions. Keep it very short and easy to read.' },
@@ -50,14 +48,7 @@ export const ResearchPapersList = ({ displayPapers }: { displayPapers: any[] }) 
       setSummaries(prev => ({ ...prev, [paper.id]: summary }));
     } catch (error) {
       console.error(error);
-      // Fallback if no API key
-      setTimeout(() => {
-        setSummaries(prev => ({ 
-          ...prev, 
-          [paper.id]: "• Key finding 1 is simulated.\n• Key finding 2 is also simulated.\n• Groq API key is missing."
-        }));
-        setSummarizingId(null);
-      }, 1000);
+      toast.error('Failed to summarize paper. Please try again.');
     } finally {
       setSummarizingId(null);
     }
