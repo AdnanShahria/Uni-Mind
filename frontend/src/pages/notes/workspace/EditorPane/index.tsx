@@ -1,5 +1,21 @@
 import { motion } from 'framer-motion';
-import { Edit3, Loader2, Save, Check, Copy, FileText, Sparkles, Play, Square } from 'lucide-react';
+import {
+  Edit3,
+  Loader2,
+  Save,
+  Check,
+  Copy,
+  FileText,
+  Sparkles,
+  Play,
+  Square,
+  BrainCircuit,
+  GraduationCap,
+  Presentation,
+  BarChart3,
+  Headphones,
+  Zap,
+} from 'lucide-react';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import mermaid from 'mermaid';
@@ -8,6 +24,7 @@ import { MermaidViewer } from './MermaidViewer';
 import { SlideCarousel } from './SlideCarousel';
 import { FlashcardsTab } from './FlashcardsTab';
 import { EmptyState } from '../../../../components/base/EmptyState';
+import { StatusPill } from '../../../../components/libraries/transitions/StatusPill';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 
@@ -108,14 +125,14 @@ export const EditorPane = ({
   };
 
   const tabs = [
-    { id: 'notes', label: 'Notes' },
-    { id: 'summary', label: 'Summary' },
-    { id: 'study_guide', label: 'Study Guide' },
-    { id: 'flashcards', label: 'Flashcards' },
-    { id: 'mind_map', label: 'Mind Map' },
-    { id: 'slides', label: 'Slides' },
-    { id: 'report', label: 'Report' },
-    { id: 'audio', label: 'Audio' },
+    { id: 'notes', label: 'Notes', icon: FileText, ready: !!dbContent },
+    { id: 'summary', label: 'Summary', icon: Sparkles, ready: !!aiSummary },
+    { id: 'study_guide', label: 'Study Guide', icon: GraduationCap, ready: !!studioData?.study_guide },
+    { id: 'flashcards', label: 'Flashcards', icon: Zap, ready: !!hasFlashcards },
+    { id: 'mind_map', label: 'Mind Map', icon: BrainCircuit, ready: !!studioData?.mind_map },
+    { id: 'slides', label: 'Slides', icon: Presentation, ready: !!studioData?.slides },
+    { id: 'report', label: 'Report', icon: BarChart3, ready: !!studioData?.report },
+    { id: 'audio', label: 'Audio', icon: Headphones, ready: !!studioData?.audio },
   ];
 
   const [isUrlAccessible, setIsUrlAccessible] = useState(true);
@@ -196,21 +213,32 @@ export const EditorPane = ({
       <div className={`flex-1 flex flex-col min-h-0 ${!isViewableUrl ? 'h-full' : ''}`}>
         {/* Tabs + Actions Bar */}
         <div className="flex items-center justify-between px-3 sm:px-5 py-1 border-b border-[var(--border-subtle)] bg-[var(--surface-1)] shrink-0">
-          <div className="flex gap-3 sm:gap-5 overflow-x-auto scrollbar-none flex-1 min-w-0">
-            {tabs.map(tab => (
-              <button
-                type="button"
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`py-2.5 text-xs sm:text-sm font-medium transition-colors border-b-2 whitespace-nowrap ${
-                  activeTab === tab.id
-                    ? 'border-primary text-primary font-semibold'
-                    : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div className="flex gap-1.5 overflow-x-auto scrollbar-none flex-1 min-w-0 py-1.5">
+            {tabs.map(tab => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  type="button"
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap border ${
+                    isActive
+                      ? 'bg-primary/12 border-primary/30 text-primary font-semibold'
+                      : 'bg-transparent border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)]/70'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{tab.label}</span>
+                  {tab.ready && tab.id !== 'notes' && (
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"
+                      title="Ready to view"
+                    />
+                  )}
+                </button>
+              );
+            })}
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0 ml-3">
@@ -386,7 +414,21 @@ export const EditorPane = ({
 
           {activeTab === 'mind_map' && (
             studioData?.mind_map ? (
-              <MermaidViewer code={studioData.mind_map} />
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                      <BrainCircuit className="w-4 h-4 text-primary" />
+                      Concept Mind Map — {note.title}
+                    </h4>
+                    <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                      Interactive vector hierarchy with pan, zoom, SVG export, and fullscreen presentation mode.
+                    </p>
+                  </div>
+                  <StatusPill label="AI Generated" variant="success" dot />
+                </div>
+                <MermaidViewer code={studioData.mind_map} title={`${note.title} — Mind Map`} large />
+              </div>
             ) : (
               <EmptyState
                 icon={<Sparkles className="w-5 h-5" />}

@@ -1,4 +1,5 @@
 import { generateSalt, hashPassword } from './utils';
+import { DEMO_NOTE_STUDIOS } from './demoStudios';
 
 async function safeExec(db: any, sql: string, args: any[] = []): Promise<{ rows: any[]; rowsAffected?: number }> {
   try {
@@ -301,11 +302,6 @@ export async function seedFullDemoWorkspace(
     );
   }
 
-  const demoStudioJson = JSON.stringify({
-    guide: '# Quick Study Guide\n\n## Core Pillars\n- Understand definitions & formal invariants\n- Trace step-by-step worked examples\n- Drill past exam edge cases with SM-2 flashcards',
-    slides: '## Overview\n- High-yield exam concept summary\n\n---\n\n## Complexity & Trade-offs\n- Compare time, space, and fault tolerance',
-  });
-
   const notes = [
     {
       id: 'demo-note-01',
@@ -388,13 +384,20 @@ export async function seedFullDemoWorkspace(
   ];
 
   for (const n of notes) {
+    const studioPayload = JSON.stringify(DEMO_NOTE_STUDIOS[n.id] || DEMO_NOTE_STUDIOS['demo-note-01']);
     await seed(
       'notes',
       `INSERT OR IGNORE INTO notes (
         id, author_id, folder_id, community_id, title, course, content, ai_summary,
         is_ai_summarized, is_starred, visibility, studio_data, quality_score, is_verified, created_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 'public', ?, ?, ?, ?)`,
-      [n.id, userId, n.fid, n.cid, n.title, n.course, n.content, n.summary, n.starred, demoStudioJson, n.quality, n.verified, isoDaysAgo(n.days)]
+      [n.id, userId, n.fid, n.cid, n.title, n.course, n.content, n.summary, n.starred, studioPayload, n.quality, n.verified, isoDaysAgo(n.days)]
+    );
+    // Upgrade existing demo notes in-place so judges always see full Mind Maps, Guides, Slides, Reports & Audio!
+    await seed(
+      'notes_upgraded',
+      `UPDATE notes SET studio_data = ?, ai_summary = ?, is_ai_summarized = 1 WHERE id = ?`,
+      [studioPayload, n.summary, n.id]
     );
   }
 
