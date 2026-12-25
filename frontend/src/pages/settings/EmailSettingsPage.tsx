@@ -9,11 +9,15 @@ export const EmailSettingsPage = () => {
   const [newEmail, setNewEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
-  const [emailStatus, setEmailStatus] = useState<{type: 'success' | 'error', msg: string} | null>(null);
+  const [emailStatus, setEmailStatus] = useState<{ type: 'success' | 'error'; msg: string } | null>(
+    null
+  );
 
   useEffect(() => {
     const fetchUser = async () => {
-      const { data: { user } } = await turso.auth.getUser();
+      const {
+        data: { user },
+      } = await turso.auth.getUser();
       setCurrentUser(user);
     };
     fetchUser();
@@ -51,7 +55,10 @@ export const EmailSettingsPage = () => {
         localStorage.setItem('unimind_user', JSON.stringify(nextUser));
 
         setCurrentUser((prev: any) => ({ ...(prev || {}), email: nextUser.email || trimmed }));
-        setEmailStatus({ type: 'success', msg: json.message || 'Email address updated successfully.' });
+        setEmailStatus({
+          type: 'success',
+          msg: json.message || 'Email address updated successfully.',
+        });
         setNewEmail('');
         setPassword('');
       }
@@ -63,52 +70,73 @@ export const EmailSettingsPage = () => {
   };
 
   return (
-    <SettingsPageLayout title="Email Settings" icon={<Mail className="w-6 h-6 text-cyan-400" />}>
-      <div className="glass-card border border-white/[0.08] rounded-2xl p-6 md:p-8 bg-slate-900/30 max-w-2xl">
-        <div className="space-y-6">
+    <SettingsPageLayout title="Email Settings" icon={<Mail className="w-5 h-5 text-cyan-500" />}>
+      <div className="rounded-2xl bg-[var(--surface-1)] border border-[var(--border-subtle)] p-6 md:p-7 max-w-2xl">
+        <div className="space-y-5">
           <div>
-            <h3 className="text-lg font-bold text-white font-outfit mb-1">Email Address</h3>
-            <p className="text-xs text-slate-400 font-poppins">Manage the email address associated with your account.</p>
+            <h3 className="text-base font-semibold text-[var(--text-primary)] font-outfit mb-1">
+              Email Address
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] font-poppins">
+              Manage the email address associated with your account.
+            </p>
           </div>
-          
-          <div className="p-4 bg-white/[0.02] border border-white/[0.06] rounded-xl">
-            <p className="text-xs text-slate-400 font-poppins mb-1">Current Email</p>
-            <p className="text-sm text-slate-200 font-poppins font-medium">{currentUser?.email || 'N/A'}</p>
+
+          <div className="p-4 bg-[var(--surface-2)] border border-[var(--border-subtle)] rounded-xl">
+            <p className="text-[11px] font-medium text-[var(--text-muted)] mb-1">Current Email</p>
+            <p className="text-sm text-[var(--text-primary)] font-medium">
+              {currentUser?.email || 'N/A'}
+            </p>
           </div>
-          
+
           <div>
-            <label className="block text-xs font-semibold text-slate-400 mb-2 font-poppins">New Email Address</label>
+            <label className="block text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">
+              New Email Address
+            </label>
             <input
               type="email"
               value={newEmail}
               onChange={(e) => setNewEmail(e.target.value)}
               placeholder="Enter new email"
-              className="w-full bg-white/[0.02] border border-white/[0.06] rounded-xl px-4 py-3 text-sm text-white font-poppins outline-none focus:border-cyan-500/50 transition-colors"
+              className="w-full bg-[var(--surface-2)] border border-[var(--border-subtle)] focus:border-primary/50 rounded-xl px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-colors"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-400 mb-2 font-poppins">Current Password</label>
+            <label className="block text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">
+              Current Password
+            </label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Confirm with your current password"
-              className="w-full bg-white/[0.02] border border-white/[0.06] rounded-xl px-4 py-3 text-sm text-white font-poppins outline-none focus:border-cyan-500/50 transition-colors"
+              className="w-full bg-[var(--surface-2)] border border-[var(--border-subtle)] focus:border-primary/50 rounded-xl px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-colors"
             />
           </div>
-          
+
           {emailStatus && (
-            <div className={`p-3 rounded-xl text-xs font-poppins flex items-center gap-2 ${emailStatus.type === 'success' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'}`}>
-              {emailStatus.type === 'success' ? <CheckCircle className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+            <div
+              className={`p-3 rounded-xl text-xs font-medium flex items-center gap-2 border ${
+                emailStatus.type === 'success'
+                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25'
+                  : 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/25'
+              }`}
+            >
+              {emailStatus.type === 'success' ? (
+                <CheckCircle className="w-4 h-4 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 shrink-0" />
+              )}
               {emailStatus.msg}
             </div>
           )}
-          
+
           <button
+            type="button"
             onClick={handleUpdateEmail}
             disabled={isUpdating}
-            className="flex items-center gap-2 px-5 py-2.5 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-400 text-sm font-semibold rounded-xl transition-colors font-poppins disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary/90 text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors disabled:opacity-50"
           >
             {isUpdating && <Loader2 className="w-4 h-4 animate-spin" />}
             {isUpdating ? 'Updating...' : 'Update Email'}

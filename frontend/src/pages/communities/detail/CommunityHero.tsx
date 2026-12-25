@@ -1,6 +1,7 @@
 import { Users, MessageSquare, Globe, Lock, LogOut, Sparkles, ChevronLeft } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { ROLE_HIERARCHY, type CommunityRole } from '../../../utils/communityRoles';
+import { StatusPill } from '../../../components/libraries/transitions/StatusPill';
 
 interface CommunityHeroProps {
   community: any;
@@ -26,34 +27,29 @@ export const CommunityHero = ({
 
   return (
     <div className="pt-2 md:pt-3 pb-0 px-4 md:px-0">
-      {/* ── Breadcrumb row ── */}
-      <div className="flex items-center gap-1.5 mb-2 md:mb-2.5">
+      {/* Breadcrumb */}
+      <div className="flex items-center gap-1.5 mb-2.5">
         <button
+          type="button"
           onClick={onBack}
-          className="flex items-center gap-1 text-[11px] text-slate-400 hover:text-slate-200 font-poppins transition-colors"
+          className="flex items-center gap-1 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
         >
           <ChevronLeft className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">Communities</span>
           <span className="sm:hidden">Back</span>
         </button>
-        <span className="text-[10px] text-slate-600 hidden sm:inline">/</span>
-        <span className="text-[11px] text-slate-300 font-poppins font-medium truncate max-w-[150px] md:max-w-[180px]">
+        <span className="text-xs text-[var(--text-muted)] hidden sm:inline">/</span>
+        <span className="text-xs text-[var(--text-primary)] font-medium truncate max-w-[180px] md:max-w-[260px]">
           {community.name}
         </span>
       </div>
 
-      {/* ── Compact hero strip ── */}
-      <div className={`relative rounded-xl md:rounded-2xl overflow-hidden border border-white/[0.07] bg-gradient-to-r ${community.color || 'from-violet-600/20 to-indigo-600/20'}`}>
-        {/* Subtle noise/grain overlay */}
-        <div className="absolute inset-0 bg-[#090d16]/60 pointer-events-none" />
+      {/* Hero Strip */}
+      <div className="relative rounded-xl md:rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--surface-1)]">
+        <div className="absolute left-0 top-0 bottom-0 w-1 bg-primary" />
 
-        {/* Left colored accent bar */}
-        <div className={`absolute left-0 top-0 bottom-0 w-[3px] bg-gradient-to-b ${community.color || 'from-violet-500 to-indigo-500'} opacity-70`} />
-
-        {/* Content */}
-        <div className="relative flex items-center gap-2.5 md:gap-4 px-3 py-2.5 md:px-4 md:py-3.5 pr-3">
-          {/* Community Icon */}
-          <div className="shrink-0 w-9 h-9 md:w-11 md:h-11 rounded-xl bg-white/[0.08] border border-white/[0.1] flex items-center justify-center text-lg md:text-2xl shadow-inner overflow-hidden">
+        <div className="relative flex items-center gap-3 md:gap-4 px-4 py-3.5 md:px-5 md:py-4">
+          <div className="shrink-0 w-10 h-10 md:w-12 md:h-12 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] flex items-center justify-center text-xl md:text-2xl overflow-hidden">
             {(community.icon?.startsWith('http') || community.icon?.startsWith('data:')) ? (
               <img src={community.icon} alt={community.name} className="w-full h-full object-cover" />
             ) : (
@@ -61,65 +57,57 @@ export const CommunityHero = ({
             )}
           </div>
 
-          {/* Name + meta */}
           <div className="flex-1 min-w-0 flex flex-col lg:flex-row lg:items-center lg:gap-4">
-            <div className="flex items-center flex-wrap gap-1.5 mb-0.5 md:mb-1 lg:mb-0">
-              <h1 className="text-[14px] md:text-[17px] font-bold font-outfit text-white leading-none truncate">
+            <div className="flex items-center flex-wrap gap-2 mb-0.5 lg:mb-0">
+              <h1 className="text-base md:text-lg font-semibold tracking-tight text-[var(--text-primary)] leading-tight truncate">
                 {community.name}
               </h1>
-              {/* Type badge */}
-              <span className="hidden sm:inline text-[9px] text-white/60 bg-white/[0.07] px-1.5 py-0.5 rounded font-poppins uppercase tracking-wider border border-white/[0.07]">
-                {community.type}
-              </span>
-              {/* Visibility */}
+              <StatusPill label={community.type} variant="neutral" className="hidden sm:inline-flex py-0 text-[10px]" />
               {community.visibility === 'private' ? (
-                <span className="flex items-center gap-0.5 text-[9px] md:text-[10px] text-rose-300/80 font-poppins">
-                  <Lock className="w-2.5 h-2.5 md:w-3 md:h-3" /> <span className="hidden sm:inline">Private</span>
+                <span className="flex items-center gap-1 text-[11px] text-rose-600 dark:text-rose-400">
+                  <Lock className="w-3 h-3" /> <span className="hidden sm:inline">Private</span>
                 </span>
               ) : (
-                <span className="flex items-center gap-0.5 text-[9px] md:text-[10px] text-emerald-400/70 font-poppins">
-                  <Globe className="w-2.5 h-2.5 md:w-3 md:h-3" /> <span className="hidden sm:inline">Public</span>
+                <span className="flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400">
+                  <Globe className="w-3 h-3" /> <span className="hidden sm:inline">Public</span>
                 </span>
               )}
             </div>
 
-            {/* Stats row */}
-            <div className="flex items-center gap-2 md:gap-3">
-              <span className="flex items-center gap-1 text-[9px] md:text-[10px] text-slate-400 font-poppins">
-                <Users className="w-3 h-3 md:w-3.5 md:h-3.5" /> {membersCount}
+            <div className="flex items-center gap-3 text-xs text-[var(--text-muted)] tabular-nums">
+              <span className="flex items-center gap-1">
+                <Users className="w-3.5 h-3.5" /> {membersCount}
               </span>
-              <span className="flex items-center gap-1 text-[9px] md:text-[10px] text-slate-400 font-poppins">
-                <MessageSquare className="w-3 h-3 md:w-3.5 md:h-3.5" /> {postsCount}
+              <span className="flex items-center gap-1">
+                <MessageSquare className="w-3.5 h-3.5" /> {postsCount}
               </span>
-              {/* Role badge */}
               {roleMeta && (
-                <span className={`flex items-center gap-1 text-[8.5px] md:text-[9px] font-bold font-poppins px-1.5 py-0.5 rounded border ${roleMeta.badgeClass}`}>
-                  {roleMeta.emoji} {roleMeta.label}
-                </span>
+                <StatusPill label={`${roleMeta.emoji} ${roleMeta.label}`} variant="primary" className="py-0 text-[10px]" />
               )}
             </div>
           </div>
 
-          {/* Action button */}
           <div className="shrink-0">
             {userRole ? (
               !isOwner && (
                 <motion.button
+                  type="button"
                   onClick={onLeave}
-                  whileTap={{ scale: 0.95 }}
-                  className="flex items-center gap-1 px-2 py-1.5 md:px-2.5 md:py-1.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-400 text-[10px] font-semibold font-poppins rounded-lg transition-all"
+                  whileTap={{ scale: 0.96 }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-600 dark:text-rose-400 text-xs font-semibold rounded-xl transition-colors"
                 >
-                  <LogOut className="w-3 h-3 md:w-3.5 md:h-3.5" />
+                  <LogOut className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Leave</span>
                 </motion.button>
               )
             ) : (
               <motion.button
+                type="button"
                 onClick={onJoin}
-                whileTap={{ scale: 0.95 }}
-                className="flex items-center gap-1 md:gap-1.5 px-2.5 py-1.5 md:px-3 md:py-1.5 bg-primary hover:bg-primary-glow text-white text-[10px] md:text-[11px] font-bold font-poppins rounded-lg transition-all shadow-[0_0_14px_rgba(59,130,246,0.3)]"
+                whileTap={{ scale: 0.96 }}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 bg-primary hover:bg-primary/90 text-white text-xs font-semibold rounded-xl transition-colors"
               >
-                <Sparkles className="w-3 h-3" /> <span className="hidden sm:inline">Join</span>
+                <Sparkles className="w-3.5 h-3.5" /> <span>Join</span>
               </motion.button>
             )}
           </div>
@@ -128,4 +116,3 @@ export const CommunityHero = ({
     </div>
   );
 };
-

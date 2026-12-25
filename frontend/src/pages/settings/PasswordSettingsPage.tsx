@@ -8,7 +8,10 @@ export const PasswordSettingsPage = () => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
-  const [passwordStatus, setPasswordStatus] = useState<{type: 'success' | 'error', msg: string} | null>(null);
+  const [passwordStatus, setPasswordStatus] = useState<{
+    type: 'success' | 'error';
+    msg: string;
+  } | null>(null);
 
   const handleUpdatePassword = async () => {
     setPasswordStatus(null);
@@ -36,66 +39,96 @@ export const PasswordSettingsPage = () => {
       if (!res.ok || json.error) {
         setPasswordStatus({ type: 'error', msg: json.error || 'Failed to update password.' });
       } else {
-        setPasswordStatus({ type: 'success', msg: json.message || 'Password updated successfully.' });
+        setPasswordStatus({
+          type: 'success',
+          msg: json.message || 'Password updated successfully.',
+        });
         setCurrentPassword('');
         setNewPassword('');
         setConfirmPassword('');
       }
     } catch (err: any) {
-      setPasswordStatus({ type: 'error', msg: err.message || 'Network error while updating password.' });
+      setPasswordStatus({
+        type: 'error',
+        msg: err.message || 'Network error while updating password.',
+      });
     } finally {
       setIsUpdating(false);
     }
   };
 
   return (
-    <SettingsPageLayout title="Password & Security" icon={<Lock className="w-6 h-6 text-emerald-400" />}>
-      <div className="glass-card border border-white/[0.08] rounded-2xl p-6 md:p-8 bg-slate-900/30 max-w-2xl">
-        <div className="space-y-6">
+    <SettingsPageLayout
+      title="Password & Security"
+      icon={<Lock className="w-5 h-5 text-emerald-500" />}
+    >
+      <div className="rounded-2xl bg-[var(--surface-1)] border border-[var(--border-subtle)] p-6 md:p-7 max-w-2xl">
+        <div className="space-y-5">
           <div>
-            <h3 className="text-lg font-bold text-white font-outfit mb-1">Change Password</h3>
-            <p className="text-xs text-slate-400 font-poppins">Ensure your account is using a long, random password to stay secure.</p>
+            <h3 className="text-base font-semibold text-[var(--text-primary)] font-outfit mb-1">
+              Change Password
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] font-poppins">
+              Use a strong, unique password to keep your account secure.
+            </p>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-400 mb-2 font-poppins">Current Password</label>
+            <label className="block text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">
+              Current Password
+            </label>
             <input
               type="password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              className="w-full bg-white/[0.02] border border-white/[0.06] rounded-xl px-4 py-3 text-sm text-white font-poppins outline-none focus:border-emerald-500/50 transition-colors"
+              className="w-full bg-[var(--surface-2)] border border-[var(--border-subtle)] focus:border-primary/50 rounded-xl px-4 py-2.5 text-sm text-[var(--text-primary)] outline-none transition-colors"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-400 mb-2 font-poppins">New Password</label>
+            <label className="block text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">
+              New Password
+            </label>
             <input
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full bg-white/[0.02] border border-white/[0.06] rounded-xl px-4 py-3 text-sm text-white font-poppins outline-none focus:border-emerald-500/50 transition-colors"
+              className="w-full bg-[var(--surface-2)] border border-[var(--border-subtle)] focus:border-primary/50 rounded-xl px-4 py-2.5 text-sm text-[var(--text-primary)] outline-none transition-colors"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-400 mb-2 font-poppins">Confirm New Password</label>
+            <label className="block text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">
+              Confirm New Password
+            </label>
             <input
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full bg-white/[0.02] border border-white/[0.06] rounded-xl px-4 py-3 text-sm text-white font-poppins outline-none focus:border-emerald-500/50 transition-colors"
+              className="w-full bg-[var(--surface-2)] border border-[var(--border-subtle)] focus:border-primary/50 rounded-xl px-4 py-2.5 text-sm text-[var(--text-primary)] outline-none transition-colors"
             />
           </div>
 
           {passwordStatus && (
-            <div className={`p-3 rounded-xl text-xs font-poppins flex items-center gap-2 ${passwordStatus.type === 'success' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'}`}>
-              {passwordStatus.type === 'success' ? <CheckCircle className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+            <div
+              className={`p-3 rounded-xl text-xs font-medium flex items-center gap-2 border ${
+                passwordStatus.type === 'success'
+                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25'
+                  : 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/25'
+              }`}
+            >
+              {passwordStatus.type === 'success' ? (
+                <CheckCircle className="w-4 h-4 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 shrink-0" />
+              )}
               {passwordStatus.msg}
             </div>
           )}
 
           <button
+            type="button"
             onClick={handleUpdatePassword}
             disabled={isUpdating}
-            className="flex items-center gap-2 px-5 py-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 text-sm font-semibold rounded-xl transition-colors font-poppins disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary/90 text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors disabled:opacity-50"
           >
             {isUpdating && <Loader2 className="w-4 h-4 animate-spin" />}
             {isUpdating ? 'Updating...' : 'Update Password'}

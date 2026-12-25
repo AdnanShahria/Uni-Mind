@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { FolderOpen } from 'lucide-react';
 import { FolderType } from './types';
 import { fadeIn } from './data';
+import { TactileCard } from '../../components/libraries/bencho/TactileCard';
 
 interface FolderGridProps {
   folders: FolderType[];
@@ -10,33 +11,35 @@ interface FolderGridProps {
 
 export const FolderGrid = ({ folders, onFolderClick }: FolderGridProps) => {
   return (
-    <motion.div variants={fadeIn} className="mb-8">
-      <h3 className="text-xs font-bold text-slate-500 uppercase tracking-[0.18em] font-poppins mb-3 px-1 flex justify-between items-center">
-        <span>Folders</span>
+    <motion.div variants={fadeIn} className="mb-7">
+      <h3 className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-3 px-1">
+        Folders
       </h3>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
         {folders.map((folder, i) => (
-          <motion.button
-            key={folder.name}
-            onClick={() => onFolderClick(folder.id)}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.1 + i * 0.08 }}
-            className={`
-              relative overflow-hidden text-left
-              px-3 sm:px-5 py-3 sm:py-4 rounded-2xl border transition-all duration-300
-              group flex flex-row items-center gap-3 sm:gap-4 hover:-translate-y-1
-              bg-white/[0.03] hover:bg-white/[0.06] border-white/[0.08]
-            `}
+          <motion.div
+            key={folder.id || folder.name}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18, delay: Math.min(i * 0.04, 0.2) }}
           >
-            <div className={`p-2 sm:p-2.5 rounded-xl bg-gradient-to-br ${folder.color} border ${folder.borderColor} shrink-0`}>
-              <FolderOpen className="w-4 h-4 sm:w-6 sm:h-6 text-white" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[13px] sm:text-sm font-semibold text-white font-poppins truncate">{folder.name}</p>
-              <p className="text-[10px] sm:text-[11px] text-slate-400 font-poppins mt-0.5 truncate">{folder.count} items</p>
-            </div>
-          </motion.button>
+            <TactileCard
+              onClick={() => onFolderClick(folder.id)}
+              className="px-3.5 sm:px-4 py-3.5 flex flex-row items-center gap-3"
+            >
+              <div className={`p-2 sm:p-2.5 rounded-xl bg-gradient-to-br ${folder.color} border ${folder.borderColor} shrink-0 text-[var(--text-primary)]`}>
+                <FolderOpen className="w-4 h-4 sm:w-5 sm:h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs sm:text-sm font-semibold text-[var(--text-primary)] truncate">
+                  {folder.name}
+                </p>
+                <p className="text-[11px] text-[var(--text-muted)] mt-0.5 tabular-nums truncate">
+                  {folder.count} {folder.count === 1 ? 'item' : 'items'}
+                </p>
+              </div>
+            </TactileCard>
+          </motion.div>
         ))}
       </div>
     </motion.div>

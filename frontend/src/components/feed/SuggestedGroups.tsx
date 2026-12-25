@@ -1,25 +1,39 @@
 import { motion } from 'framer-motion';
 import { Users, Plus, Check } from 'lucide-react';
 import { useState } from 'react';
+import { TactileCard } from '../libraries/bencho/TactileCard';
+import { StatusPill } from '../libraries/transitions/StatusPill';
 
 const fadeIn = {
-  initial: { opacity: 0, y: 20 },
+  initial: { opacity: 0, y: 12 },
   animate: { opacity: 1, y: 0 },
 };
 
 const suggestedGroups = [
-  { name: 'Quantum Computing Lab', members: '342 members', color: 'from-primary/20 to-secondary/20' },
-  { name: 'AI Ethics Discussion', members: '128 members', color: 'from-emerald-500/20 to-teal-500/20' },
-  { name: 'Research Paper Writing', members: '256 members', color: 'from-amber-500/20 to-orange-500/20' },
+  {
+    name: 'Quantum Computing Lab',
+    members: '342',
+    tile: 'bg-primary/10 text-primary border-primary/20',
+  },
+  {
+    name: 'AI Ethics Discussion',
+    members: '128',
+    tile: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+  },
+  {
+    name: 'Research Paper Writing',
+    members: '256',
+    tile: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+  },
 ];
 
 export const SuggestedGroups = () => {
   const [joinedGroups, setJoinedGroups] = useState<string[]>([]);
 
   const toggleJoin = (groupName: string) => {
-    setJoinedGroups(prev => 
-      prev.includes(groupName) 
-        ? prev.filter(g => g !== groupName)
+    setJoinedGroups((prev) =>
+      prev.includes(groupName)
+        ? prev.filter((g) => g !== groupName)
         : [...prev, groupName]
     );
   };
@@ -27,42 +41,54 @@ export const SuggestedGroups = () => {
   return (
     <motion.div
       variants={fadeIn}
-      className="glass-card rounded-2xl overflow-hidden"
+      className="rounded-2xl bg-[var(--surface-1)] border border-[var(--border-subtle)] overflow-hidden"
     >
-      <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
-        <h3 className="text-sm font-semibold text-white font-poppins flex items-center gap-2">
-          <Users className="w-4 h-4 text-cyan-400" />
+      <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-subtle)]">
+        <h3 className="text-sm font-semibold text-[var(--text-primary)] font-poppins flex items-center gap-2">
+          <Users className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
           Suggested Groups
         </h3>
       </div>
+
       <div className="p-3 space-y-2">
-        {suggestedGroups.map((group, i) => {
+        {suggestedGroups.map((group) => {
           const isJoined = joinedGroups.includes(group.name);
           return (
-            <div
-              key={i}
-              className="flex items-center justify-between p-3 rounded-xl bg-white/[0.02] border border-transparent cursor-pointer transition-colors duration-200 hover:bg-white/[0.04]"
+            <TactileCard
+              key={group.name}
+              onClick={() => toggleJoin(group.name)}
+              className="flex items-center justify-between gap-3 p-3 bg-[var(--surface-2)]/50 hover:bg-[var(--surface-2)]"
             >
-              <div className="flex items-center gap-3">
-                <div className={`w-9 h-9 rounded-lg bg-gradient-to-br ${group.color} flex items-center justify-center`}>
-                  <Users className="w-4 h-4 text-white/60" />
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${group.tile}`}
+                >
+                  <Users className="w-4 h-4" />
                 </div>
-                <div>
-                  <p className="text-xs font-medium text-slate-200 font-poppins">{group.name}</p>
-                  <p className="text-[10px] text-slate-500 font-poppins">{group.members}</p>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[var(--text-primary)] font-poppins truncate">
+                    {group.name}
+                  </p>
+                  <div className="mt-1">
+                    <StatusPill
+                      label={`${group.members} members`}
+                      variant="neutral"
+                      className="text-[10px] px-2 py-0"
+                    />
+                  </div>
                 </div>
               </div>
-              <button 
-                onClick={() => toggleJoin(group.name)}
-                className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
-                  isJoined 
-                    ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400' 
-                    : 'bg-primary/15 hover:bg-primary/25 text-primary-glow'
+              <span
+                aria-label={isJoined ? 'Joined group' : 'Join group'}
+                className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
+                  isJoined
+                    ? 'bg-emerald-500/12 border-emerald-500/25 text-emerald-600 dark:text-emerald-400'
+                    : 'bg-primary/10 border-primary/20 text-primary'
                 }`}
               >
                 {isJoined ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-              </button>
-            </div>
+              </span>
+            </TactileCard>
           );
         })}
       </div>

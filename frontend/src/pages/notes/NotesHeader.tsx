@@ -21,10 +21,10 @@ interface NotesHeaderProps {
   hideTopBarContext?: boolean;
 }
 
-export const NotesHeader = ({ 
-  onNoteCreated, 
-  currentFolderId, 
-  breadcrumbs, 
+export const NotesHeader = ({
+  onNoteCreated,
+  currentFolderId,
+  breadcrumbs,
   onNavigate,
   filterActive,
   setFilterActive,
@@ -39,24 +39,26 @@ export const NotesHeader = ({
   const [isFolderModalOpen, setIsFolderModalOpen] = useState(false);
   const { setLeftContent } = useTopBarContext();
 
-  // Top bar only shows the page title + breadcrumbs — no action buttons
   useEffect(() => {
     if (hideTopBarContext) return;
     setLeftContent(
       <div className="flex items-center gap-3 min-w-0 overflow-hidden">
         {!currentFolderId && (
-          <div className="flex flex-col shrink-0">
-            <h1 className="text-lg sm:text-xl font-bold font-outfit text-white flex items-center gap-2">
-              <StickyNote className="w-5 h-5 text-amber-400" />
-              <span>UniNote</span>
-            </h1>
-            <p className="text-[10px] text-slate-400 font-poppins mt-0.5 hidden md:block">
-              Organize, share, and enhance your notes with AI
-            </p>
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="hidden sm:flex w-9 h-9 rounded-xl bg-amber-500/12 border border-amber-500/25 items-center justify-center text-amber-600 dark:text-amber-400">
+              <StickyNote className="w-4.5 h-4.5" />
+            </div>
+            <div className="flex flex-col">
+              <h1 className="text-base sm:text-lg font-semibold tracking-tight text-[var(--text-primary)]">
+                UniNote
+              </h1>
+              <p className="text-[11px] text-[var(--text-muted)] hidden md:block">
+                Organize, share, and enhance your notes with AI
+              </p>
+            </div>
           </div>
         )}
-        {/* Breadcrumbs */}
-        <div className={`${!currentFolderId ? 'hidden sm:flex pl-3 border-l border-white/10' : 'flex'} items-center h-9 min-w-0 overflow-x-auto`}>
+        <div className={`${!currentFolderId ? 'hidden sm:flex pl-3 border-l border-[var(--border-subtle)]' : 'flex'} items-center h-9 min-w-0 overflow-x-auto scrollbar-none`}>
           <FolderBreadcrumbs items={breadcrumbs} onNavigate={onNavigate} />
         </div>
       </div>
@@ -66,22 +68,16 @@ export const NotesHeader = ({
 
   return (
     <>
-      {/* ── Desktop toolbar (below top bar, full width) ─────────────────────── */}
+      {/* Desktop toolbar */}
       <div className="hidden sm:flex items-center justify-between mb-5 gap-4">
-        {/* Left: breadcrumb repeat for inside folders on desktop */}
         <div className="flex-1 min-w-0">
-          {currentFolderId ? (
-            <div className="flex items-center h-9 min-w-0 overflow-x-auto">
+          {currentFolderId && (
+            <div className="flex items-center h-9 min-w-0 overflow-x-auto scrollbar-none">
               <FolderBreadcrumbs items={breadcrumbs} onNavigate={onNavigate} />
             </div>
-          ) : (
-            <p className="text-xs text-slate-500 font-poppins">
-              {/* spacer */}
-            </p>
           )}
         </div>
 
-        {/* Right: filter controls + action buttons */}
         <div className="flex items-center gap-2 shrink-0">
           <NotesFilter
             filterActive={filterActive}
@@ -92,19 +88,21 @@ export const NotesHeader = ({
             setSortBy={setSortBy}
           />
 
-          <div className="w-px h-6 bg-white/10" />
+          <div className="w-px h-5 bg-[var(--border-subtle)] mx-0.5" />
 
           <button
+            type="button"
             onClick={() => setIsFolderModalOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 h-9 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.08] hover:border-white/20 text-xs font-semibold text-slate-300 font-poppins transition-all hover:scale-105 active:scale-95"
+            className="flex items-center gap-1.5 px-3.5 h-9 rounded-xl bg-[var(--surface-1)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)] text-xs font-semibold text-[var(--text-primary)] transition-colors"
           >
-            <FolderPlus className="w-3.5 h-3.5 text-emerald-400" />
+            <FolderPlus className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             New Folder
           </button>
 
           <button
+            type="button"
             onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-1.5 px-4 h-9 rounded-xl bg-gradient-to-r from-primary to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-semibold font-poppins transition-all shadow-[0_4px_15px_rgba(59,130,246,0.25)] hover:scale-105 active:scale-95"
+            className="flex items-center gap-1.5 px-4 h-9 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-semibold transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             New Note
@@ -112,21 +110,23 @@ export const NotesHeader = ({
         </div>
       </div>
 
-      {/* ── Mobile toolbar (sticky, compact) ────────────────────────────────── */}
-      <div className="sm:hidden mb-4 sticky top-2 z-40 bg-[#0c142c]/70 backdrop-blur-xl border border-white/[0.08] rounded-xl p-1.5 flex items-center justify-between w-full shadow-[0_8px_32px_rgba(0,0,0,0.37)] gap-2">
+      {/* Mobile toolbar — clean floating bar */}
+      <div className="sm:hidden mb-4 sticky top-2 z-40 glass-floating border-[var(--border-subtle)] rounded-xl p-1.5 flex items-center justify-between w-full shadow-sm gap-2">
         <div className="flex items-center gap-1.5 shrink-0">
           <button
+            type="button"
             onClick={() => setIsFolderModalOpen(true)}
-            className="w-9 h-9 flex items-center justify-center rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 transition-all active:scale-95"
+            className="w-9 h-9 flex items-center justify-center rounded-xl bg-emerald-500/12 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 transition-colors"
             title="New Folder"
           >
-            <FolderPlus className="w-3.5 h-3.5" />
+            <FolderPlus className="w-4 h-4" />
           </button>
           <button
+            type="button"
             onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-1.5 px-3 h-9 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-[11px] font-bold font-poppins shadow-[0_2px_8px_rgba(59,130,246,0.25)] active:scale-95"
+            className="flex items-center gap-1.5 px-3 h-9 rounded-xl bg-primary text-white text-xs font-semibold"
           >
-            <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
+            <Plus className="w-3.5 h-3.5" />
             Note
           </button>
         </div>

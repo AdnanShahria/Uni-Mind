@@ -34,78 +34,96 @@ export const NotesFilter = ({
   }, []);
 
   return (
-    <>
-      <motion.div variants={fadeIn} className="flex items-center gap-1.5 sm:gap-2">
-        {/* Sort Dropdown */}
-        {setSortBy && sortBy && (
-          <div className="relative" ref={sortRef}>
-            <button 
-              onClick={() => setIsSortOpen(!isSortOpen)}
-              className={`h-9 px-2.5 rounded-xl flex items-center gap-1.5 transition-all duration-300 active:scale-95 ${isSortOpen ? 'bg-primary/15 text-primary-glow border border-primary/30 shadow-[0_0_15px_rgba(59,130,246,0.15)]' : 'bg-white/[0.03] border border-white/[0.08] hover:border-white/20 text-slate-400 hover:text-white hover:bg-white/[0.06]'}`}
-              title="Sort Notes"
-            >
-              <ArrowDownUp className="w-3.5 h-3.5" />
-              <span className="text-[11px] font-medium hidden sm:inline font-poppins">
-                {sortBy === 'date' ? 'Date' : sortBy === 'name' ? 'Name' : 'Size'}
-              </span>
-            </button>
-            
-            <AnimatePresence>
-              {isSortOpen && (
-                <motion.div
-                  initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                  transition={{ duration: 0.15 }}
-                  className="absolute right-0 top-full mt-2 w-40 bg-slate-900/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl overflow-hidden z-50 py-1"
-                >
-                  {[
-                    { id: 'date', label: 'Last Modified' },
-                    { id: 'name', label: 'Alphabetical' },
-                    { id: 'pages', label: 'Document Size' }
-                  ].map(option => (
-                    <button
-                      key={option.id}
-                      onClick={() => { setSortBy(option.id as any); setIsSortOpen(false); }}
-                      className="w-full flex items-center justify-between px-4 py-2 text-xs text-left hover:bg-white/[0.06] transition-colors font-poppins"
-                    >
-                      <span className={sortBy === option.id ? 'text-white font-medium' : 'text-slate-400'}>
-                        {option.label}
-                      </span>
-                      {sortBy === option.id && <Check className="w-3.5 h-3.5 text-primary" />}
-                    </button>
-                  ))}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        )}
-
-        <button 
-          onClick={() => setFilterActive(!filterActive)}
-          className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-300 active:scale-95 ${filterActive ? 'bg-gradient-to-br from-blue-500/10 to-purple-500/10 border border-blue-500/20 text-blue-400 shadow-[0_0_12px_rgba(59,130,246,0.15)]' : 'bg-white/[0.03] border border-white/[0.08] hover:border-white/20 text-slate-400 hover:text-white hover:bg-white/[0.06]'}`}
-          title="Filter Notes"
-        >
-          <Filter className="w-3.5 h-3.5" />
-        </button>
-
-        <div className="flex items-center p-0.5 bg-white/[0.03] border border-white/[0.08] rounded-xl shadow-inner">
-          <button 
-            onClick={() => setViewMode('grid')}
-            className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300 ${viewMode === 'grid' ? 'bg-white/[0.1] text-white shadow-md transform scale-[1.02]' : 'text-slate-500 hover:text-slate-300 hover:bg-white/[0.05]'}`}
-            title="Grid View"
+    <motion.div variants={fadeIn} className="flex items-center gap-1.5 sm:gap-2">
+      {setSortBy && sortBy && (
+        <div className="relative" ref={sortRef}>
+          <button
+            type="button"
+            onClick={() => setIsSortOpen(!isSortOpen)}
+            className={`h-9 px-2.5 rounded-xl flex items-center gap-1.5 transition-colors border ${
+              isSortOpen
+                ? 'bg-primary/12 text-primary border-primary/30'
+                : 'bg-[var(--surface-1)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+            title="Sort Notes"
           >
-            <Grid3X3 className="w-3.5 h-3.5" />
+            <ArrowDownUp className="w-3.5 h-3.5" />
+            <span className="text-xs font-medium hidden sm:inline">
+              {sortBy === 'date' ? 'Date' : sortBy === 'name' ? 'Name' : 'Size'}
+            </span>
           </button>
-          <button 
-            onClick={() => setViewMode('list')}
-            className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300 ${viewMode === 'list' ? 'bg-white/[0.1] text-white shadow-md transform scale-[1.02]' : 'text-slate-500 hover:text-slate-300 hover:bg-white/[0.05]'}`}
-            title="List View"
-          >
-            <List className="w-3.5 h-3.5" />
-          </button>
+
+          <AnimatePresence>
+            {isSortOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                transition={{ duration: 0.14 }}
+                className="absolute right-0 top-full mt-2 w-44 glass-floating border-[var(--border-strong)] rounded-xl shadow-xl overflow-hidden z-50 py-1"
+              >
+                {[
+                  { id: 'date', label: 'Last Modified' },
+                  { id: 'name', label: 'Alphabetical' },
+                  { id: 'pages', label: 'Document Size' }
+                ].map(option => (
+                  <button
+                    type="button"
+                    key={option.id}
+                    onClick={() => { setSortBy(option.id as any); setIsSortOpen(false); }}
+                    className="w-full flex items-center justify-between px-3.5 py-2 text-xs text-left hover:bg-[var(--surface-2)] transition-colors"
+                  >
+                    <span className={sortBy === option.id ? 'text-[var(--text-primary)] font-semibold' : 'text-[var(--text-secondary)]'}>
+                      {option.label}
+                    </span>
+                    {sortBy === option.id && <Check className="w-3.5 h-3.5 text-primary" />}
+                  </button>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
-      </motion.div>
-    </>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setFilterActive(!filterActive)}
+        className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors border ${
+          filterActive
+            ? 'bg-primary/12 border-primary/30 text-primary'
+            : 'bg-[var(--surface-1)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+        }`}
+        title="Filter Notes"
+      >
+        <Filter className="w-3.5 h-3.5" />
+      </button>
+
+      <div className="flex items-center p-0.5 bg-[var(--surface-2)] border border-[var(--border-subtle)] rounded-xl">
+        <button
+          type="button"
+          onClick={() => setViewMode('grid')}
+          className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+            viewMode === 'grid'
+              ? 'bg-[var(--surface-1)] text-[var(--text-primary)] shadow-sm border border-[var(--border-strong)]'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+          }`}
+          title="Grid View"
+        >
+          <Grid3X3 className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewMode('list')}
+          className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+            viewMode === 'list'
+              ? 'bg-[var(--surface-1)] text-[var(--text-primary)] shadow-sm border border-[var(--border-strong)]'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+          }`}
+          title="List View"
+        >
+          <List className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </motion.div>
   );
 };

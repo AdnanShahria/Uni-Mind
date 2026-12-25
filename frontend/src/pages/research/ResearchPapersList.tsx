@@ -1,10 +1,29 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { FileText, TrendingUp, Sparkles, Loader2, Copy, ChevronDown, Activity, PenLine } from 'lucide-react';
+import {
+  FileText,
+  TrendingUp,
+  Sparkles,
+  Loader2,
+  Copy,
+  ChevronDown,
+  Activity,
+  PenLine,
+  BookOpen,
+} from 'lucide-react';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
-
 import { callAI } from '../../utils/aiClient';
+import { TactileCard } from '../../components/libraries/bencho/TactileCard';
+import { StatusPill, type StatusPillVariant } from '../../components/libraries/transitions/StatusPill';
+import { EmptyState } from '../../components/base/EmptyState';
+import { SlidingTabs } from '../../components/libraries/transitions/SlidingTabs';
+
+const STATUS_VARIANT: Record<string, StatusPillVariant> = {
+  completed: 'success',
+  reading: 'info',
+  writing: 'primary',
+};
 
 export const ResearchPapersList = ({ displayPapers }: { displayPapers: any[] }) => {
   const [summarizingId, setSummarizingId] = useState<string | null>(null);
@@ -12,14 +31,13 @@ export const ResearchPapersList = ({ displayPapers }: { displayPapers: any[] }) 
   const [citationOpenId, setCitationOpenId] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<'All' | 'Reading' | 'Writing' | 'Completed'>('All');
 
-  const filteredPapers = displayPapers.filter(paper => {
+  const filteredPapers = displayPapers.filter((paper) => {
     if (activeFilter === 'All') return true;
     return paper.status?.toLowerCase() === activeFilter.toLowerCase();
   });
 
   const handleSummarize = async (paper: any) => {
     if (summaries[paper.id]) {
-      // Toggle off if already summarized
       const newSummaries = { ...summaries };
       delete newSummaries[paper.id];
       setSummaries(newSummaries);
@@ -35,17 +53,21 @@ export const ResearchPapersList = ({ displayPapers }: { displayPapers: any[] }) 
     try {
       const summary = await callAI(
         [
-          { role: 'system', content: 'You are an expert research assistant. Read the following paper abstract and provide a concise, 3-bullet-point summary of the core findings or contributions. Keep it very short and easy to read.' },
-          { role: 'user', content: `Title: ${paper.title}\n\nAbstract: ${paper.abstract}` }
+          {
+            role: 'system',
+            content:
+              'You are an expert research assistant. Read the following paper abstract and provide a concise, 3-bullet-point summary of the core findings or contributions. Keep it very short and easy to read.',
+          },
+          { role: 'user', content: `Title: ${paper.title}\n\nAbstract: ${paper.abstract}` },
         ],
         {
           groqModel: 'llama-3.3-70b-versatile',
           temperature: 0.3,
-          max_tokens: 300
+          max_tokens: 300,
         }
       );
 
-      setSummaries(prev => ({ ...prev, [paper.id]: summary }));
+      setSummaries((prev) => ({ ...prev, [paper.id]: summary }));
     } catch (error) {
       console.error(error);
       toast.error('Failed to summarize paper. Please try again.');
@@ -75,154 +97,183 @@ export const ResearchPapersList = ({ displayPapers }: { displayPapers: any[] }) 
   };
 
   return (
-    <div className="lg:col-span-2 rounded-2xl glass-card overflow-hidden h-full flex flex-col">
-      <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.06] shrink-0">
-        <h3 className="text-sm font-semibold text-white font-poppins flex items-center gap-2">
-          <FileText className="w-4 h-4 text-rose-400" />
-          My Library
-        </h3>
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-          {['All', 'Reading', 'Writing', 'Completed'].map((f) => (
-            <button
-              key={f}
-              onClick={() => setActiveFilter(f as any)}
-              className={`text-[11px] font-poppins px-3 py-1 rounded-lg transition-colors whitespace-nowrap ${
-                activeFilter === f ? 'bg-primary/10 text-primary-glow font-semibold' : 'text-slate-500 hover:text-white'
-              }`}
-            >
-              {f}
-            </button>
-          ))}
+    <div className="lg:col-span-2 rounded-2xl bg-[var(--surface-1)] border border-[var(--border-subtle)] flex flex-col">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-b border-[var(--border-subtle)]">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] flex items-center justify-center text-primary shrink-0">
+            <FileText className="w-4 h-4" />
+          </div>
+          <h3 className="text-sm font-semibold text-[var(--text-primary)] font-outfit tracking-tight">
+            My Library
+          </h3>
         </div>
+
+        <SlidingTabs<'All' | 'Reading' | 'Writing' | 'Completed'>
+          activeTab={activeFilter}
+          onChange={setActiveFilter}
+          tabs={[
+            { id: 'All', label: 'All' },
+            { id: 'Reading', label: 'Reading' },
+            { id: 'Writing', label: 'Writing' },
+            { id: 'Completed', label: 'Completed' },
+          ]}
+        />
       </div>
-      
-      <div className="flex-1 overflow-y-auto divide-y divide-white/[0.04]">
+
+      <div className="p-4 space-y-3">
         {filteredPapers.length === 0 ? (
-          <div className="px-6 py-16 text-center text-slate-500 text-sm font-poppins">No papers yet. Search and save papers!</div>
+          <EmptyState
+            icon={<BookOpen className="w-5 h-5" />}
+            title="No papers found"
+            description="Create a new research project or switch to Discover Papers to save papers from arXiv."
+          />
         ) : (
-          filteredPapers.map((paper, i) => (
-            <motion.div
-              key={paper.id || i}
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: i * 0.05 }}
-              className="px-6 py-5 hover:bg-white/[0.02] transition-colors group"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1 min-w-0">
-                  <Link 
-                    to={`/app/research/${paper.id}`} 
-                    className="text-[14px] font-semibold text-slate-200 font-poppins hover:text-primary-glow group-hover:text-white transition-colors block cursor-pointer"
-                  >
-                    {paper.title}
-                  </Link>
-                  <p className="text-[12px] text-slate-400 font-poppins mt-1.5">{paper.authors}</p>
-                  <p className="text-[11px] text-slate-500 font-poppins mt-0.5">{paper.journal} · {paper.year}</p>
-                  
-                  <div className="flex flex-wrap items-center gap-3 mt-3">
-                    <span className={`text-[10px] font-bold font-poppins px-2 py-0.5 rounded-md uppercase tracking-wider ${
-                      paper.status === 'completed' ? 'bg-emerald-500/10 text-emerald-400' :
-                      paper.status === 'reading' ? 'bg-blue-500/10 text-blue-400' :
-                      paper.status === 'writing' ? 'bg-purple-500/10 text-purple-400' :
-                      'bg-amber-500/10 text-amber-400'
-                    }`}>
-                      {paper.status}
-                    </span>
-                    <span className="text-[11px] text-slate-500 font-poppins flex items-center gap-1.5">
-                      <TrendingUp className="w-3.5 h-3.5" /> {paper.citations} citations
-                    </span>
-                    
-                    <button 
-                      onClick={() => handleSummarize(paper)}
-                      disabled={summarizingId === paper.id}
-                      className={`ml-auto flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
-                        summaries[paper.id] 
-                          ? 'bg-primary/20 text-primary-glow border border-primary/30' 
-                          : 'bg-white/[0.04] text-slate-400 hover:text-white hover:bg-white/[0.08] border border-transparent'
-                      }`}
-                    >
-                      {summarizingId === paper.id ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Sparkles className="w-3.5 h-3.5" />
-                      )}
-                      {summaries[paper.id] ? 'Hide Summary' : 'AI Summarize'}
-                    </button>
-                  </div>
+          filteredPapers.map((paper, i) => {
+            const statusKey = (paper.status || 'reading').toLowerCase();
+            const statusLabel = statusKey.replace('_', ' ');
+            const formattedStatus = statusLabel.charAt(0).toUpperCase() + statusLabel.slice(1);
 
-                  <AnimatePresence>
-                    {summaries[paper.id] && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0, marginTop: 0 }}
-                        animate={{ opacity: 1, height: 'auto', marginTop: 12 }}
-                        exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                        className="overflow-hidden"
+            return (
+              <motion.div
+                key={paper.id || i}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: Math.min(i * 0.04, 0.25) }}
+              >
+                <TactileCard className="p-4 sm:p-5 bg-[var(--surface-0)]/50 dark:bg-[var(--surface-2)]/40">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <Link
+                        to={`/app/research/${paper.id}`}
+                        className="text-sm sm:text-[15px] font-semibold text-[var(--text-primary)] font-outfit hover:text-primary transition-colors block leading-snug"
                       >
-                        <div className="bg-primary/5 border border-primary/10 rounded-xl p-4 relative">
-                          <Sparkles className="absolute top-4 right-4 w-4 h-4 text-primary/40" />
-                          <h4 className="text-[11px] font-semibold text-primary-glow font-poppins uppercase tracking-wider mb-2">AI Summary</h4>
-                          <div className="text-[12.5px] text-slate-300 font-poppins leading-relaxed whitespace-pre-wrap">
-                            {summaries[paper.id]}
-                          </div>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
+                        {paper.title}
+                      </Link>
+                      <p className="text-xs text-[var(--text-secondary)] font-poppins mt-1.5">
+                        {paper.authors}
+                      </p>
+                      <p className="text-[11px] text-[var(--text-muted)] font-poppins mt-0.5 tabular-nums">
+                        {paper.journal} · {paper.year}
+                      </p>
 
-                <div className="flex flex-col items-end gap-2 shrink-0">
-                  {/* Quick access: Audit + Write */}
-                  <div className="flex gap-1.5 mb-1">
-                    <Link
-                      to={`/app/research/${paper.id}/audit`}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 text-indigo-400 text-[10px] font-bold font-poppins transition-all"
-                      title="Open Audit File"
-                    >
-                      <Activity style={{ width: 11, height: 11 }} /> Audit
-                    </Link>
-                    <Link
-                      to={`/app/research/${paper.id}/write`}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/20 text-purple-400 text-[10px] font-bold font-poppins transition-all"
-                      title="Open Writing Studio"
-                    >
-                      <PenLine style={{ width: 11, height: 11 }} /> Write
-                    </Link>
-                  </div>
-                  <div className="relative">
-                    <button 
-                      onClick={() => setCitationOpenId(citationOpenId === paper.id ? null : paper.id)}
-                      className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-white/[0.06] text-slate-400 hover:text-white transition-colors text-[11px] font-semibold font-poppins"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                      Cite
-                      <ChevronDown className="w-3 h-3" />
-                    </button>
+                      <div className="flex flex-wrap items-center gap-2.5 mt-3.5">
+                        <StatusPill
+                          label={formattedStatus}
+                          variant={STATUS_VARIANT[statusKey] || 'warning'}
+                          dot
+                        />
+                        <span className="text-[11px] text-[var(--text-muted)] font-poppins inline-flex items-center gap-1 tabular-nums">
+                          <TrendingUp className="w-3.5 h-3.5" /> {paper.citations} citations
+                        </span>
 
-                    <AnimatePresence>
-                      {citationOpenId === paper.id && (
-                        <motion.div
-                          initial={{ opacity: 0, y: 5, scale: 0.95 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: 5, scale: 0.95 }}
-                          className="absolute right-0 top-full mt-1 w-32 bg-[#0a0f1c] border border-white/[0.08] rounded-xl shadow-xl overflow-hidden z-10"
+                        <button
+                          type="button"
+                          onClick={() => handleSummarize(paper)}
+                          disabled={summarizingId === paper.id}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors border ${
+                            summaries[paper.id]
+                              ? 'bg-primary/12 text-primary border-primary/30'
+                              : 'bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-[var(--border-subtle)]'
+                          }`}
                         >
-                          {['APA', 'MLA', 'IEEE'].map((style) => (
-                            <button
-                              key={style}
-                              onClick={() => handleCopyCitation(paper, style as any)}
-                              className="w-full text-left px-4 py-2 text-[12px] text-slate-300 font-poppins hover:bg-primary/20 hover:text-primary-glow transition-colors"
-                            >
-                              {style} Format
-                            </button>
-                          ))}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+                          {summarizingId === paper.id ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <Sparkles className="w-3 h-3" />
+                          )}
+                          {summaries[paper.id] ? 'Hide Summary' : 'AI Summarize'}
+                        </button>
+                      </div>
+
+                      <AnimatePresence>
+                        {summaries[paper.id] && (
+                          <motion.div
+                            initial={{ opacity: 0, height: 0, marginTop: 0 }}
+                            animate={{ opacity: 1, height: 'auto', marginTop: 12 }}
+                            exit={{ opacity: 0, height: 0, marginTop: 0 }}
+                            className="overflow-hidden"
+                          >
+                            <div className="bg-[var(--surface-1)] border border-primary/25 rounded-xl p-4">
+                              <div className="flex items-center gap-1.5 mb-2">
+                                <Sparkles className="w-3.5 h-3.5 text-primary" />
+                                <h4 className="text-[11px] font-semibold text-primary uppercase tracking-wider">
+                                  AI Summary
+                                </h4>
+                              </div>
+                              <div className="text-xs sm:text-[13px] text-[var(--text-secondary)] font-poppins leading-relaxed whitespace-pre-wrap">
+                                {summaries[paper.id]}
+                              </div>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    <div className="flex sm:flex-col items-center sm:items-end gap-2 shrink-0">
+                      <div className="flex gap-1.5">
+                        <Link
+                          to={`/app/research/${paper.id}/audit`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border-subtle)] hover:border-indigo-500/35 text-indigo-600 dark:text-indigo-400 text-[11px] font-medium transition-colors"
+                          title="Open Audit File"
+                        >
+                          <Activity className="w-3 h-3" /> Audit
+                        </Link>
+                        <Link
+                          to={`/app/research/${paper.id}/write`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border-subtle)] hover:border-primary/35 text-primary text-[11px] font-medium transition-colors"
+                          title="Open Writing Studio"
+                        >
+                          <PenLine className="w-3 h-3" /> Write
+                        </Link>
+                      </div>
+
+                      <div className="relative">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCitationOpenId(citationOpenId === paper.id ? null : paper.id)
+                          }
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors text-[11px] font-medium"
+                        >
+                          <Copy className="w-3 h-3" />
+                          Cite
+                          <ChevronDown className="w-3 h-3" />
+                        </button>
+
+                        <AnimatePresence>
+                          {citationOpenId === paper.id && (
+                            <>
+                              <div
+                                className="fixed inset-0 z-20"
+                                onClick={() => setCitationOpenId(null)}
+                              />
+                              <motion.div
+                                initial={{ opacity: 0, y: 4, scale: 0.96 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                exit={{ opacity: 0, y: 4, scale: 0.96 }}
+                                className="absolute right-0 top-full mt-1 w-32 bg-[var(--surface-1)] border border-[var(--border-strong)] rounded-xl shadow-xl overflow-hidden z-30 py-1"
+                              >
+                                {(['APA', 'MLA', 'IEEE'] as const).map((style) => (
+                                  <button
+                                    key={style}
+                                    type="button"
+                                    onClick={() => handleCopyCitation(paper, style)}
+                                    className="w-full text-left px-3.5 py-2 text-xs text-[var(--text-primary)] hover:bg-[var(--surface-2)] transition-colors"
+                                  >
+                                    {style} Format
+                                  </button>
+                                ))}
+                              </motion.div>
+                            </>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            </motion.div>
-          ))
+                </TactileCard>
+              </motion.div>
+            );
+          })
         )}
       </div>
     </div>

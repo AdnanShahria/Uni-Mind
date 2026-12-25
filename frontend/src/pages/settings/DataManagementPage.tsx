@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { Database, Download, CheckCircle, AlertTriangle, RefreshCw, AlertCircle } from 'lucide-react';
+import {
+  Database,
+  Download,
+  CheckCircle,
+  AlertTriangle,
+  RefreshCw,
+  AlertCircle,
+} from 'lucide-react';
 import { SettingsPageLayout } from '../../components/settings/SettingsPageLayout';
 import { authHeaders } from '../../utils/aiClient';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -75,100 +82,112 @@ export const DataManagementPage = () => {
   };
 
   return (
-    <SettingsPageLayout title="Data Management" icon={<Database className="w-6 h-6 text-indigo-400" />}>
-      <div className="glass-card border border-white/[0.08] rounded-2xl p-6 md:p-8 bg-slate-900/30 max-w-2xl">
-        <div className="space-y-8">
-
-          {/* Export */}
-          <div>
-            <h3 className="text-lg font-bold text-white font-outfit mb-1">Export Academic Data</h3>
-            <p className="text-xs text-slate-400 font-poppins mb-4 leading-relaxed">
-              Download a complete copy of your profile, notes, flashcards, tasks, posts, and study sessions as a JSON file.
+    <SettingsPageLayout
+      title="Data Management"
+      icon={<Database className="w-5 h-5 text-indigo-500" />}
+    >
+      <div className="rounded-2xl bg-[var(--surface-1)] border border-[var(--border-subtle)] p-6 md:p-7 max-w-2xl space-y-8">
+        <div>
+          <h3 className="text-base font-semibold text-[var(--text-primary)] font-outfit mb-1">
+            Export Academic Data
+          </h3>
+          <p className="text-xs text-[var(--text-muted)] mb-4 leading-relaxed">
+            Download a complete copy of your profile, notes, flashcards, tasks, posts, and study
+            sessions as a JSON file.
+          </p>
+          <button
+            type="button"
+            onClick={handleExport}
+            disabled={isExporting}
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary/90 text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors disabled:opacity-50"
+          >
+            {isExporting ? (
+              <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            ) : exportSuccess ? (
+              <CheckCircle className="w-4 h-4" />
+            ) : (
+              <Download className="w-4 h-4" />
+            )}
+            {isExporting
+              ? 'Preparing Download...'
+              : exportSuccess
+              ? 'JSON Downloaded'
+              : 'Download Data Export'}
+          </button>
+          {exportError && (
+            <p className="mt-3 text-xs text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              {exportError}
             </p>
-            <button
-              onClick={handleExport}
-              disabled={isExporting}
-              className="flex items-center gap-2 px-5 py-2.5 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-400 text-sm font-semibold rounded-xl transition-all font-poppins disabled:opacity-50"
-            >
-              {isExporting ? (
-                <span className="w-4 h-4 border-2 border-indigo-400/20 border-t-indigo-400 rounded-full animate-spin" />
-              ) : exportSuccess ? (
-                <CheckCircle className="w-4 h-4" />
-              ) : (
-                <Download className="w-4 h-4" />
-              )}
-              {isExporting ? 'Preparing Download...' : exportSuccess ? 'JSON Downloaded' : 'Download Data Export'}
-            </button>
-            {exportError && (
-              <p className="mt-3 text-xs text-rose-400 font-poppins flex items-center gap-1.5">
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                {exportError}
+          )}
+        </div>
+
+        <div className="pt-8 border-t border-[var(--border-subtle)]">
+          <h3 className="text-base font-semibold text-amber-600 dark:text-amber-400 font-outfit flex items-center gap-2 mb-1.5">
+            <AlertTriangle className="w-4 h-4" />
+            Reset Account Content
+          </h3>
+          <p className="text-xs text-[var(--text-secondary)] mb-1 leading-relaxed">
+            This permanently erases your posts, notes, flashcards, tasks, and comments while keeping
+            your account, profile, and login intact.
+          </p>
+          <p className="text-xs text-[var(--text-muted)] mb-4">You will remain signed in.</p>
+
+          <div className="p-5 rounded-xl bg-[var(--surface-2)] border border-amber-500/25 max-w-sm">
+            <p className="text-xs text-[var(--text-primary)] mb-2 font-medium">
+              To confirm, type{' '}
+              <span className="font-bold text-amber-600 dark:text-amber-400">RESET</span> below:
+            </p>
+            <input
+              type="text"
+              value={confirmText}
+              autoComplete="new-password"
+              onChange={(e) => {
+                setConfirmText(e.target.value);
+                setResetError('');
+              }}
+              placeholder="RESET"
+              className="w-full bg-[var(--surface-1)] border border-amber-500/35 rounded-lg px-4 py-2.5 text-sm text-[var(--text-primary)] font-mono text-center tracking-widest outline-none focus:border-amber-500 transition-colors mb-3"
+            />
+            {resetError && (
+              <p className="text-xs text-rose-600 dark:text-rose-400 mb-3 text-center">
+                {resetError}
               </p>
             )}
+
+            <button
+              type="button"
+              onClick={handleReset}
+              disabled={confirmText !== 'RESET' || isResetting}
+              className="w-full py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-400 border border-amber-500/30 text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50 inline-flex items-center justify-center gap-2"
+            >
+              {isResetting ? (
+                <>
+                  <span className="w-4 h-4 border-2 border-amber-500/30 border-t-amber-500 rounded-full animate-spin" />
+                  Resetting...
+                </>
+              ) : (
+                <>
+                  <RefreshCw className="w-4 h-4" />
+                  Reset My Content
+                </>
+              )}
+            </button>
           </div>
 
-          {/* Reset Zone */}
-          <div className="pt-8 border-t border-white/[0.06]">
-            <h3 className="text-lg font-bold text-amber-400 font-outfit flex items-center gap-2 mb-2">
-              <AlertTriangle className="w-5 h-5" />
-              Reset Account
-            </h3>
-            <p className="text-xs text-slate-400 font-poppins mb-1 leading-relaxed">
-              This will permanently erase all your <span className="text-slate-200 font-medium">posts, notes, flashcards, tasks, and comments</span> — while keeping your account, profile, and login intact.
-            </p>
-            <p className="text-xs text-amber-400/70 font-poppins mb-4">You will remain signed in.</p>
-
-            <div className="p-5 rounded-xl bg-amber-500/[0.06] border border-amber-500/20 max-w-sm">
-              <p className="text-xs text-amber-200 font-poppins mb-2 font-medium">
-                To confirm, type <span className="font-bold text-amber-400">RESET</span> below:
-              </p>
-              <input
-                type="text"
-                value={confirmText}
-                autoComplete="new-password"
-                onChange={(e) => { setConfirmText(e.target.value); setResetError(''); }}
-                placeholder="RESET"
-                className="w-full bg-slate-950/50 border border-amber-500/30 rounded-lg px-4 py-2.5 text-amber-100 font-mono text-center tracking-widest outline-none focus:border-amber-500 transition-colors mb-4"
-              />
-              {resetError && (
-                <p className="text-xs text-red-400 mb-3 font-poppins text-center">{resetError}</p>
-              )}
-
-              <button
-                onClick={handleReset}
-                disabled={confirmText !== 'RESET' || isResetting}
-                className="w-full py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/30 hover:border-amber-500/50 text-sm font-semibold font-poppins transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+          <AnimatePresence>
+            {resetSuccess && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                className="mt-4 flex items-center gap-2 px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-400 text-xs font-semibold max-w-sm"
               >
-                {isResetting ? (
-                  <>
-                    <span className="w-4 h-4 border-2 border-amber-400/20 border-t-amber-400 rounded-full animate-spin" />
-                    Resetting...
-                  </>
-                ) : (
-                  <>
-                    <RefreshCw className="w-4 h-4" />
-                    Reset My Content
-                  </>
-                )}
-              </button>
-            </div>
-
-            {/* Success toast */}
-            <AnimatePresence>
-              {resetSuccess && (
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  className="mt-4 flex items-center gap-2 px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm font-semibold font-poppins max-w-sm"
-                >
-                  <CheckCircle className="w-4 h-4 shrink-0" />
-                  Account content reset successfully. Your profile is safe.
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
+                <CheckCircle className="w-4 h-4 shrink-0" />
+                Account content reset successfully. Your profile is safe.
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </SettingsPageLayout>

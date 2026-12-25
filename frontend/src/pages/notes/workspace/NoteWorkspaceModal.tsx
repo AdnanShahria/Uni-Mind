@@ -14,9 +14,9 @@ import { ChatPane } from './ChatPane';
 import { callAI } from '../../../utils/aiClient';
 
 const stripHtml = (html: string) => {
-  const tmp = document.createElement("DIV");
+  const tmp = document.createElement('DIV');
   tmp.innerHTML = html;
-  return tmp.textContent || tmp.innerText || "";
+  return tmp.textContent || tmp.innerText || '';
 };
 
 async function generateSummary(title: string, content: string): Promise<string> {
@@ -34,13 +34,13 @@ async function generateSummary(title: string, content: string): Promise<string> 
     );
     return summaryContent;
   } catch (error) {
-    console.error("AI Summary generation failed", error);
+    console.error('AI Summary generation failed', error);
     const words = content.split(' ').slice(0, 40).join(' ');
     return `**Key Points from "${title}":**\n\n- ${title} covers foundational concepts relevant to your course\n- ${words ? `Content begins: "${words}..."` : 'Add content to get a detailed AI summary'}\n- Review the main definitions, formulas, and applications\n- Connect this topic to adjacent subjects for deeper understanding\n\n💡 *AI generation failed. Please try again.*`;
   }
 }
 
-async function generateFlashcardsWithGroq(title: string, content: string): Promise<{question: string, answer: string}[]> {
+async function generateFlashcardsWithGroq(title: string, content: string): Promise<{ question: string; answer: string }[]> {
   const prompt = `Based on the following note, generate up to 10 key flashcards. 
 Return EXACTLY a JSON object with a single key "flashcards" which is an array of objects, each containing "question" and "answer" strings. 
 Do not include any other text.
@@ -54,11 +54,11 @@ Content: ${content || 'Basic general knowledge about ' + title}`;
       {
         groqModel: 'llama-3.3-70b-versatile',
         temperature: 0.3,
-        responseFormat: { type: "json_object" },
+        responseFormat: { type: 'json_object' },
         provider: 'agent-router'
       }
     );
-    
+
     const parsed = JSON.parse(contentStr);
     if (parsed.flashcards && Array.isArray(parsed.flashcards)) {
       return parsed.flashcards;
@@ -68,8 +68,8 @@ Content: ${content || 'Basic general knowledge about ' + title}`;
   }
 
   return [
-    { question: `What is the main topic of "${title}"?`, answer: "You should review the note content to answer this." },
-    { question: "Can you list 3 key points?", answer: "Review the bullet points or main headings." }
+    { question: `What is the main topic of "${title}"?`, answer: 'You should review the note content to answer this.' },
+    { question: 'Can you list 3 key points?', answer: 'Review the bullet points or main headings.' }
   ];
 }
 
@@ -106,13 +106,13 @@ export const NoteWorkspaceModal = ({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [dbContent, setDbContent] = useState('');
   const [studioData, setStudioData] = useState<any>({});
-  const [activeTab, setActiveTab] = useState<'notes'|'study_guide'|'mind_map'|'slides'|'report'|'audio'|'summary'>('notes');
+  const [activeTab, setActiveTab] = useState<'notes' | 'study_guide' | 'mind_map' | 'slides' | 'report' | 'audio' | 'summary'>('notes');
   const [isGeneratingStudyGuide, setIsGeneratingStudyGuide] = useState(false);
   const [isGeneratingMindMap, setIsGeneratingMindMap] = useState(false);
   const [isGeneratingSlides, setIsGeneratingSlides] = useState(false);
   const [isGeneratingReport, setIsGeneratingReport] = useState(false);
   const [isGeneratingAudio, setIsGeneratingAudio] = useState(false);
-  
+
   const [visibility, setVisibility] = useState<'private' | 'class' | 'public'>('private');
   const [shareLinkToken, setShareLinkToken] = useState<string | undefined>();
   const [hasFlashcards, setHasFlashcards] = useState(false);
@@ -127,7 +127,6 @@ export const NoteWorkspaceModal = ({
   const [dbFileUrl, setDbFileUrl] = useState<string | null>(null);
   const { isAppFullScreen, setIsAppFullScreen } = useTopBarContext();
 
-  // On mobile, auto-enable full screen to hide global nav and maximize workspace
   useEffect(() => {
     const isMobile = window.innerWidth < 768;
     if (isOpen && isMobile) {
@@ -136,7 +135,6 @@ export const NoteWorkspaceModal = ({
     return () => setIsAppFullScreen(false);
   }, [isOpen, setIsAppFullScreen]);
 
-   
   useEffect(() => {
     if (note && isOpen) {
       setEditTitle(note.title);
@@ -147,8 +145,7 @@ export const NoteWorkspaceModal = ({
       setShareLinkToken(note.sharedLinkToken);
       fetchContent(note.id);
       checkFlashcards(note.id);
-      
-      // Fetch user role for permissions
+
       turso.auth.getUser().then(({ data: { user } }: any) => {
         if (user) {
           setCurrentUserId(user.id);
@@ -160,7 +157,7 @@ export const NoteWorkspaceModal = ({
         }
       });
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [note, isOpen]);
 
   useEffect(() => {
@@ -169,7 +166,7 @@ export const NoteWorkspaceModal = ({
       const isAuthor = note.author_id === currentUserId;
       const isAdmin = communityRole === 'admin' || communityRole === 'owner' || communityRole === 'moderator';
       const editPerm = studioData?.edit_permission || 'author';
-      
+
       if (editPerm === 'all') {
         setCanUpdateCommunityNote(true);
       } else if (editPerm === 'admins') {
@@ -198,7 +195,7 @@ export const NoteWorkspaceModal = ({
       if (data.studio_data) {
         try {
           setStudioData(typeof data.studio_data === 'string' ? JSON.parse(data.studio_data) : data.studio_data);
-        } catch (e) {
+        } catch {
           setStudioData({});
         }
       } else {
@@ -213,12 +210,8 @@ export const NoteWorkspaceModal = ({
       .select('id')
       .eq('note_id', noteId)
       .limit(1);
-    
-    if (!error && data && data.length > 0) {
-      setHasFlashcards(true);
-    } else {
-      setHasFlashcards(false);
-    }
+
+    setHasFlashcards(!error && Boolean(data && data.length > 0));
   };
 
   const handleSave = async () => {
@@ -243,7 +236,7 @@ export const NoteWorkspaceModal = ({
   const handleSaveToMyNotes = async () => {
     if (!note || !currentUserId) return;
     setIsSavingToMyNotes(true);
-    
+
     const newNoteData = {
       title: editTitle + ' (Copy)',
       content: editContent,
@@ -284,7 +277,7 @@ export const NoteWorkspaceModal = ({
         onClose();
       }
     } catch (err: any) {
-      console.error("Delete error:", err);
+      console.error('Delete error:', err);
       toast.error(`Unexpected error: ${err.message}`);
     } finally {
       setIsDeleting(false);
@@ -318,7 +311,7 @@ export const NoteWorkspaceModal = ({
 
       const cleanContent = stripHtml(dbContent);
       const flashcards = await generateFlashcardsWithGroq(note.title, cleanContent);
-      
+
       if (flashcards.length === 0) {
         toast.error('No flashcards could be generated.');
         setIsGeneratingFlashcards(false);
@@ -363,20 +356,20 @@ export const NoteWorkspaceModal = ({
 
   const handleVisibilityChange = async (newVis: 'private' | 'class' | 'public') => {
     if (!note) return;
-    
+
     let token = shareLinkToken;
     if (newVis !== 'private' && !token) {
       token = crypto.randomUUID();
       setShareLinkToken(token);
     }
-    
+
     setVisibility(newVis);
-    
+
     const { error } = await turso.from('notes').update({
       visibility: newVis,
       shared_link_token: token,
     }).eq('id', note.id);
-    
+
     if (error) {
       toast.error('Failed to update visibility');
       setVisibility(note.visibility || 'private');
@@ -394,7 +387,7 @@ export const NoteWorkspaceModal = ({
     if (error) {
       toast.error('Failed to update edit permissions');
     } else {
-      toast.success(`Edit permissions updated`);
+      toast.success('Edit permissions updated');
       onUpdated();
     }
   };
@@ -411,97 +404,131 @@ export const NoteWorkspaceModal = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className={`fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm transition-all duration-300 ${isAppFullScreen ? 'p-0' : 'p-0 sm:p-2 md:p-4'}`}
+            className={`fixed inset-0 z-[100] flex items-center justify-center bg-black/65 backdrop-blur-sm transition-all duration-200 ${isAppFullScreen ? 'p-0' : 'p-0 sm:p-2 md:p-4'}`}
             onClick={onClose}
           >
             <motion.div
-              initial={{ scale: 0.98, opacity: 0, y: 10 }}
+              initial={{ scale: 0.98, opacity: 0, y: 8 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.98, opacity: 0, y: 10 }}
+              exit={{ scale: 0.98, opacity: 0, y: 8 }}
               onClick={e => e.stopPropagation()}
-              className={`w-full h-full bg-[#0a0c10] shadow-2xl flex flex-col overflow-hidden text-white transition-all duration-300 ${isAppFullScreen ? 'max-w-none rounded-none border-0' : 'max-w-[1800px] border-0 sm:border sm:border-white/[0.06] rounded-none sm:rounded-2xl'}`}
+              className={`w-full h-full bg-[var(--surface-0)] shadow-2xl flex flex-col overflow-hidden text-[var(--text-primary)] transition-all duration-200 ${isAppFullScreen ? 'max-w-none rounded-none border-0' : 'max-w-[1800px] border-0 sm:border sm:border-[var(--border-strong)] rounded-none sm:rounded-2xl'}`}
             >
               {/* Top Navigation Bar */}
-              <div className="flex items-center justify-between px-2 sm:px-4 py-2 sm:py-2.5 bg-[#111418] border-b border-white/[0.06]">
-                <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
-                  <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-primary/20 flex items-center justify-center shrink-0">
-                    <BrainCircuit className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-primary" />
+              <div className="flex items-center justify-between px-3 sm:px-4 py-2.5 bg-[var(--surface-1)] border-b border-[var(--border-subtle)] shrink-0">
+                <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                  <div className="w-7 h-7 rounded-lg bg-primary/12 border border-primary/25 flex items-center justify-center shrink-0 text-primary">
+                    <BrainCircuit className="w-3.5 h-3.5" />
                   </div>
                   {isEditing ? (
                     <input
                       value={editTitle}
                       onChange={e => setEditTitle(e.target.value)}
-                      className="flex-1 max-w-[180px] sm:max-w-md bg-white/[0.04] border border-primary/30 rounded-lg px-2 sm:px-3 py-1 text-xs sm:text-sm font-semibold text-white font-outfit outline-none"
+                      className="flex-1 max-w-[200px] sm:max-w-md bg-[var(--surface-2)] border border-primary/40 rounded-lg px-2.5 py-1 text-xs sm:text-sm font-semibold text-[var(--text-primary)] outline-none"
                       autoFocus
                     />
                   ) : (
-                    <h2 className="text-xs sm:text-sm font-semibold font-outfit truncate">{note.title}</h2>
+                    <h2 className="text-xs sm:text-sm font-semibold text-[var(--text-primary)] truncate">{note.title}</h2>
                   )}
                 </div>
-                
-                {/* Desktop action buttons */}
-                <div className="hidden sm:flex items-center gap-2 shrink-0 ml-4">
-                  <div className="relative group hidden sm:block z-[70]">
-                     <button className="flex items-center gap-1.5 bg-white/[0.04] hover:bg-white/[0.08] transition-colors rounded-lg px-2.5 py-1.5 border border-white/[0.06] text-[11px] text-slate-400">
-                        {visibility === 'private' && <><Lock className="w-3 h-3"/> Private</>}
-                        {visibility === 'class' && <><Users className="w-3 h-3 text-blue-400"/> Class</>}
-                        {visibility === 'public' && <><Globe className="w-3 h-3 text-emerald-400"/> Public</>}
-                     </button>
-                     <div className="absolute top-full left-0 mt-1 w-36 bg-[#1c1f26] border border-white/10 rounded-xl shadow-2xl opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all flex flex-col p-1">
-                        <button onClick={() => handleVisibilityChange('private')} className="text-left px-3 py-2 text-xs text-slate-300 hover:text-white hover:bg-white/5 rounded-lg flex items-center gap-2"><Lock className="w-3.5 h-3.5"/> Private</button>
-                        <button onClick={() => handleVisibilityChange('class')} className="text-left px-3 py-2 text-xs text-blue-300 hover:text-blue-200 hover:bg-blue-500/10 rounded-lg flex items-center gap-2"><Users className="w-3.5 h-3.5"/> Class</button>
-                        <button onClick={() => handleVisibilityChange('public')} className="text-left px-3 py-2 text-xs text-emerald-300 hover:text-emerald-200 hover:bg-emerald-500/10 rounded-lg flex items-center gap-2"><Globe className="w-3.5 h-3.5"/> Public</button>
-                     </div>
+
+                {/* Desktop actions */}
+                <div className="hidden sm:flex items-center gap-1.5 shrink-0 ml-4">
+                  <div className="relative group z-[70]">
+                    <button
+                      type="button"
+                      className="flex items-center gap-1.5 bg-[var(--surface-2)] hover:border-[var(--border-strong)] transition-colors rounded-lg px-2.5 py-1.5 border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]"
+                    >
+                      {visibility === 'private' && <><Lock className="w-3.5 h-3.5" /> Private</>}
+                      {visibility === 'class' && <><Users className="w-3.5 h-3.5 text-primary" /> Class</>}
+                      {visibility === 'public' && <><Globe className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Public</>}
+                    </button>
+                    <div className="absolute top-full right-0 mt-1 w-36 glass-floating border-[var(--border-strong)] rounded-xl shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all flex flex-col p-1">
+                      <button type="button" onClick={() => handleVisibilityChange('private')} className="text-left px-3 py-2 text-xs text-[var(--text-primary)] hover:bg-[var(--surface-2)] rounded-lg flex items-center gap-2"><Lock className="w-3.5 h-3.5" /> Private</button>
+                      <button type="button" onClick={() => handleVisibilityChange('class')} className="text-left px-3 py-2 text-xs text-primary hover:bg-primary/10 rounded-lg flex items-center gap-2"><Users className="w-3.5 h-3.5" /> Class</button>
+                      <button type="button" onClick={() => handleVisibilityChange('public')} className="text-left px-3 py-2 text-xs text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 rounded-lg flex items-center gap-2"><Globe className="w-3.5 h-3.5" /> Public</button>
+                    </div>
                   </div>
 
                   {note.community_id && (note.author_id === currentUserId || communityRole === 'admin' || communityRole === 'owner') && (
-                    <div className="relative group hidden sm:block z-[70]">
-                       <button className="flex items-center gap-1.5 bg-white/[0.04] hover:bg-white/[0.08] transition-colors rounded-lg px-2.5 py-1.5 border border-white/[0.06] text-[11px] text-slate-400">
-                          <Edit3 className="w-3 h-3"/> {studioData?.edit_permission === 'all' ? 'All Members' : studioData?.edit_permission === 'admins' ? 'Admins Only' : 'Only Me'}
-                       </button>
-                       <div className="absolute top-full left-0 mt-1 w-36 bg-[#1c1f26] border border-white/10 rounded-xl shadow-2xl opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all flex flex-col p-1">
-                          <button onClick={() => handleEditPermissionChange('author')} className="text-left px-3 py-2 text-xs text-slate-300 hover:text-white hover:bg-white/5 rounded-lg">Only Me</button>
-                          <button onClick={() => handleEditPermissionChange('admins')} className="text-left px-3 py-2 text-xs text-slate-300 hover:text-white hover:bg-white/5 rounded-lg">Admins Only</button>
-                          <button onClick={() => handleEditPermissionChange('all')} className="text-left px-3 py-2 text-xs text-slate-300 hover:text-white hover:bg-white/5 rounded-lg">All Members</button>
-                       </div>
+                    <div className="relative group z-[70]">
+                      <button
+                        type="button"
+                        className="flex items-center gap-1.5 bg-[var(--surface-2)] hover:border-[var(--border-strong)] transition-colors rounded-lg px-2.5 py-1.5 border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" /> {studioData?.edit_permission === 'all' ? 'All Members' : studioData?.edit_permission === 'admins' ? 'Admins Only' : 'Only Me'}
+                      </button>
+                      <div className="absolute top-full right-0 mt-1 w-36 glass-floating border-[var(--border-strong)] rounded-xl shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all flex flex-col p-1">
+                        <button type="button" onClick={() => handleEditPermissionChange('author')} className="text-left px-3 py-2 text-xs text-[var(--text-primary)] hover:bg-[var(--surface-2)] rounded-lg">Only Me</button>
+                        <button type="button" onClick={() => handleEditPermissionChange('admins')} className="text-left px-3 py-2 text-xs text-[var(--text-primary)] hover:bg-[var(--surface-2)] rounded-lg">Admins Only</button>
+                        <button type="button" onClick={() => handleEditPermissionChange('all')} className="text-left px-3 py-2 text-xs text-[var(--text-primary)] hover:bg-[var(--surface-2)] rounded-lg">All Members</button>
+                      </div>
                     </div>
                   )}
 
                   {shareLinkToken && visibility !== 'private' && (
-                    <button 
-                       onClick={() => {
-                         navigator.clipboard.writeText(`${window.location.origin}/notes/share/${shareLinkToken}`);
-                         toast.success('Share link copied!');
-                       }}
-                       className="hidden sm:flex items-center gap-1.5 text-primary-glow bg-primary/10 hover:bg-primary/20 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors border border-primary/20"
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(`${window.location.origin}/notes/share/${shareLinkToken}`);
+                        toast.success('Share link copied!');
+                      }}
+                      className="flex items-center gap-1.5 text-primary bg-primary/10 hover:bg-primary/15 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors border border-primary/25"
                     >
-                      <Share2 className="w-3 h-3" /> Get Link
+                      <Share2 className="w-3.5 h-3.5" /> Get Link
                     </button>
                   )}
-                  <button onClick={() => onStarToggled(note.id)} className={`p-1.5 rounded-lg transition-colors ${note.starred ? 'text-amber-400 bg-amber-500/10' : 'text-slate-500 hover:text-amber-400 hover:bg-white/[0.06]'}`}>
-                    <Star className="w-3.5 h-3.5" fill={note.starred ? 'currentColor' : 'none'} />
+                  <button
+                    type="button"
+                    onClick={() => onStarToggled(note.id)}
+                    aria-label="Toggle star"
+                    className={`p-1.5 rounded-lg transition-colors ${note.starred ? 'text-amber-500 bg-amber-500/12' : 'text-[var(--text-muted)] hover:text-amber-500 hover:bg-[var(--surface-2)]'}`}
+                  >
+                    <Star className="w-4 h-4" fill={note.starred ? 'currentColor' : 'none'} />
                   </button>
                   {canDeleteNote && (
-                    <button onClick={() => setShowDeleteConfirm(true)} className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-white/[0.06] transition-colors">
-                      <Trash2 className="w-3.5 h-3.5" />
+                    <button
+                      type="button"
+                      onClick={() => setShowDeleteConfirm(true)}
+                      aria-label="Delete note"
+                      className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   )}
-                  <button onClick={() => setIsAppFullScreen(!isAppFullScreen)} className="p-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-white/[0.06] transition-colors bg-white/[0.03]">
-                    {isAppFullScreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                  <button
+                    type="button"
+                    onClick={() => setIsAppFullScreen(!isAppFullScreen)}
+                    aria-label="Toggle fullscreen"
+                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)] transition-colors"
+                  >
+                    {isAppFullScreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
                   </button>
-                  <button onClick={onClose} className="p-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-white/[0.06] transition-colors bg-white/[0.03]">
-                    <X className="w-3.5 h-3.5" />
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label="Close workspace"
+                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)] transition-colors"
+                  >
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                {/* Mobile action buttons — compact */}
+                {/* Mobile actions */}
                 <div className="flex sm:hidden items-center gap-1 shrink-0 ml-2">
-                  <button onClick={() => onStarToggled(note.id)} className={`p-1.5 rounded-lg transition-colors ${note.starred ? 'text-amber-400 bg-amber-500/10' : 'text-slate-500'}`}>
-                    <Star className="w-3.5 h-3.5" fill={note.starred ? 'currentColor' : 'none'} />
+                  <button
+                    type="button"
+                    onClick={() => onStarToggled(note.id)}
+                    className={`p-1.5 rounded-lg transition-colors ${note.starred ? 'text-amber-500 bg-amber-500/12' : 'text-[var(--text-muted)]'}`}
+                  >
+                    <Star className="w-4 h-4" fill={note.starred ? 'currentColor' : 'none'} />
                   </button>
-                  {/* Mobile "more" menu */}
                   <div className="relative">
-                    <button onClick={() => setShowMobileActions(!showMobileActions)} className="p-1.5 rounded-lg text-slate-500 hover:text-white transition-colors">
+                    <button
+                      type="button"
+                      onClick={() => setShowMobileActions(!showMobileActions)}
+                      className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    >
                       <MoreHorizontal className="w-4 h-4" />
                     </button>
                     <AnimatePresence>
@@ -509,24 +536,36 @@ export const NoteWorkspaceModal = ({
                         <>
                           <div className="fixed inset-0 z-[80]" onClick={() => setShowMobileActions(false)} />
                           <motion.div
-                            initial={{ opacity: 0, scale: 0.9, y: -4 }}
+                            initial={{ opacity: 0, scale: 0.94, y: -4 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.9, y: -4 }}
-                            className="absolute top-full right-0 mt-1 w-44 bg-[#1c1f26] border border-white/10 rounded-xl shadow-2xl z-[90] flex flex-col p-1.5"
+                            exit={{ opacity: 0, scale: 0.94, y: -4 }}
+                            className="absolute top-full right-0 mt-1 w-48 glass-floating border-[var(--border-strong)] rounded-xl shadow-xl z-[90] flex flex-col p-1.5"
                           >
-                            <button onClick={() => { handleVisibilityChange(visibility === 'private' ? 'public' : visibility === 'public' ? 'class' : 'private'); setShowMobileActions(false); }} className="flex items-center gap-2.5 px-3 py-2.5 text-xs text-slate-300 hover:text-white hover:bg-white/5 rounded-lg">
-                              {visibility === 'private' ? <Lock className="w-3.5 h-3.5" /> : visibility === 'class' ? <Users className="w-3.5 h-3.5 text-blue-400" /> : <Globe className="w-3.5 h-3.5 text-emerald-400" />}
-                              {visibility === 'private' ? 'Private' : visibility === 'class' ? 'Class' : 'Public'} — Tap to change
+                            <button
+                              type="button"
+                              onClick={() => { handleVisibilityChange(visibility === 'private' ? 'public' : visibility === 'public' ? 'class' : 'private'); setShowMobileActions(false); }}
+                              className="flex items-center gap-2.5 px-3 py-2 text-xs text-[var(--text-primary)] hover:bg-[var(--surface-2)] rounded-lg"
+                            >
+                              {visibility === 'private' ? <Lock className="w-3.5 h-3.5" /> : visibility === 'class' ? <Users className="w-3.5 h-3.5 text-primary" /> : <Globe className="w-3.5 h-3.5 text-emerald-500" />}
+                              {visibility === 'private' ? 'Private' : visibility === 'class' ? 'Class' : 'Public'} — Change
                             </button>
                             {shareLinkToken && visibility !== 'private' && (
-                              <button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/notes/share/${shareLinkToken}`); toast.success('Share link copied!'); setShowMobileActions(false); }} className="flex items-center gap-2.5 px-3 py-2.5 text-xs text-primary hover:bg-primary/10 rounded-lg">
+                              <button
+                                type="button"
+                                onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/notes/share/${shareLinkToken}`); toast.success('Share link copied!'); setShowMobileActions(false); }}
+                                className="flex items-center gap-2.5 px-3 py-2 text-xs text-primary hover:bg-primary/10 rounded-lg"
+                              >
                                 <Share2 className="w-3.5 h-3.5" /> Copy Share Link
                               </button>
                             )}
                             {canDeleteNote && (
                               <>
-                                <div className="h-px bg-white/[0.06] my-1" />
-                                <button onClick={() => { setShowDeleteConfirm(true); setShowMobileActions(false); }} className="flex items-center gap-2.5 px-3 py-2.5 text-xs text-rose-400 hover:bg-rose-500/10 rounded-lg">
+                                <div className="h-px bg-[var(--border-subtle)] my-1" />
+                                <button
+                                  type="button"
+                                  onClick={() => { setShowDeleteConfirm(true); setShowMobileActions(false); }}
+                                  className="flex items-center gap-2.5 px-3 py-2 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 rounded-lg"
+                                >
                                   <Trash2 className="w-3.5 h-3.5" /> Delete Note
                                 </button>
                               </>
@@ -536,7 +575,7 @@ export const NoteWorkspaceModal = ({
                       )}
                     </AnimatePresence>
                   </div>
-                  <button onClick={onClose} className="p-1.5 rounded-lg text-slate-500 hover:text-white transition-colors">
+                  <button type="button" onClick={onClose} className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                     <X className="w-4 h-4" />
                   </button>
                 </div>
@@ -545,11 +584,29 @@ export const NoteWorkspaceModal = ({
               {/* Delete Confirm Bar */}
               <AnimatePresence>
                 {showDeleteConfirm && canDeleteNote && (
-                  <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="bg-rose-500/20 border-b border-rose-500/20 px-6 py-3 flex items-center justify-between">
-                    <span className="text-sm text-rose-200">Are you sure you want to delete this note permanently?</span>
-                    <div className="flex gap-3">
-                      <button onClick={() => setShowDeleteConfirm(false)} className="text-xs px-4 py-1.5 rounded-lg hover:bg-white/10 transition-colors">Cancel</button>
-                      <button onClick={handleDelete} disabled={isDeleting} className="text-xs px-4 py-1.5 rounded-lg bg-rose-500 text-white hover:bg-rose-600 transition-colors flex items-center gap-2">
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    className="bg-rose-500/12 border-b border-rose-500/25 px-5 py-2.5 flex items-center justify-between gap-3 shrink-0"
+                  >
+                    <span className="text-xs sm:text-sm text-rose-700 dark:text-rose-300 font-medium">
+                      Delete this note permanently?
+                    </span>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowDeleteConfirm(false)}
+                        className="text-xs px-3 py-1.5 rounded-lg bg-[var(--surface-1)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--surface-2)] transition-colors"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDelete}
+                        disabled={isDeleting}
+                        className="text-xs px-3 py-1.5 rounded-lg bg-rose-500 text-white hover:bg-rose-600 transition-colors flex items-center gap-1.5 font-semibold"
+                      >
                         {isDeleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />} Delete
                       </button>
                     </div>
@@ -557,21 +614,19 @@ export const NoteWorkspaceModal = ({
                 )}
               </AnimatePresence>
 
-              {/* 4-Panel Workspace Layout */}
+              {/* Workspace Body */}
               <div className="flex flex-1 overflow-hidden relative">
-                {/* Panel 1: Sources (Collapsible) — hidden on mobile, shown via bottom tab */}
                 <div className={`${activeMobilePanel === 'sources' ? 'flex absolute inset-0 z-20 md:relative md:inset-auto' : 'hidden md:flex'}`}>
-                  <SourcesPane 
-                    note={activeNote} 
-                    isCollapsed={isSourcesCollapsed} 
+                  <SourcesPane
+                    note={activeNote}
+                    isCollapsed={isSourcesCollapsed}
                     onToggleCollapse={() => setIsSourcesCollapsed(!isSourcesCollapsed)}
                     isMobileFullScreen={activeMobilePanel === 'sources'}
                   />
                 </div>
-                
-                {/* Panel 2: Main Editor / Document area */}
+
                 <div className={`flex-1 min-w-0 ${activeMobilePanel !== 'editor' ? 'hidden md:flex' : 'flex'}`}>
-                  <EditorPane 
+                  <EditorPane
                     note={activeNote}
                     isEditing={isEditing}
                     setIsEditing={setIsEditing}
@@ -593,11 +648,10 @@ export const NoteWorkspaceModal = ({
                     handleSaveToMyNotes={handleSaveToMyNotes}
                   />
                 </div>
-                
-                {/* Studio Tools Panel — mobile only, full screen */}
+
                 {activeMobilePanel === 'studio' && (
-                  <div className="flex md:hidden absolute inset-0 z-20 bg-[#0d1017]">
-                    <ChatPane 
+                  <div className="flex md:hidden absolute inset-0 z-20 bg-[var(--surface-1)]">
+                    <ChatPane
                       note={activeNote}
                       noteTitle={note.title}
                       noteContent={stripHtml(dbContent)}
@@ -624,10 +678,9 @@ export const NoteWorkspaceModal = ({
                   </div>
                 )}
 
-                {/* Chat Panel — mobile only, full screen */}
                 {activeMobilePanel === 'chat' && (
-                  <div className="flex md:hidden absolute inset-0 z-20 bg-[#0d1017]">
-                    <ChatPane 
+                  <div className="flex md:hidden absolute inset-0 z-20 bg-[var(--surface-1)]">
+                    <ChatPane
                       note={note}
                       noteTitle={note.title}
                       noteContent={stripHtml(dbContent)}
@@ -654,9 +707,8 @@ export const NoteWorkspaceModal = ({
                   </div>
                 )}
 
-                {/* Right Panel: Studio Tools + AI Chat — Desktop only */}
                 <div className="hidden lg:flex">
-                  <ChatPane 
+                  <ChatPane
                     note={note}
                     noteTitle={note.title}
                     noteContent={stripHtml(dbContent)}
@@ -682,34 +734,28 @@ export const NoteWorkspaceModal = ({
                 </div>
               </div>
 
-              {/* Mobile Bottom Navigation — only on small screens */}
-              <div className="flex md:hidden items-center justify-around bg-[#111418] border-t border-white/[0.06] px-2 py-1.5 shrink-0">
+              {/* Mobile Bottom Nav */}
+              <div className="flex md:hidden items-center justify-around bg-[var(--surface-1)] border-t border-[var(--border-subtle)] px-2 py-1.5 shrink-0">
                 {[
-                  { id: 'editor' as const, icon: FileText, label: 'Notes', color: 'text-blue-400' },
-                  { id: 'sources' as const, icon: Globe, label: 'Sources', color: 'text-emerald-400' },
-                  { id: 'studio' as const, icon: Sparkles, label: 'Studio', color: 'text-amber-400' },
-                  { id: 'chat' as const, icon: MessageSquare, label: 'AI Chat', color: 'text-purple-400' },
+                  { id: 'editor' as const, icon: FileText, label: 'Notes' },
+                  { id: 'sources' as const, icon: Globe, label: 'Sources' },
+                  { id: 'studio' as const, icon: Sparkles, label: 'Studio' },
+                  { id: 'chat' as const, icon: MessageSquare, label: 'AI Chat' },
                 ].map(tab => {
                   const isActive = activeMobilePanel === tab.id;
                   return (
                     <button
+                      type="button"
                       key={tab.id}
                       onClick={() => setActiveMobilePanel(tab.id)}
-                      className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl transition-all duration-200 relative ${
+                      className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl transition-colors ${
                         isActive
-                          ? `${tab.color} bg-white/[0.06]`
-                          : 'text-slate-600 hover:text-slate-400'
+                          ? 'text-primary bg-primary/10'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }`}
                     >
-                      {isActive && (
-                        <motion.div
-                          layoutId="mobileTabGlow"
-                          className="absolute inset-0 rounded-xl bg-white/[0.04] border border-white/[0.08]"
-                          transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                        />
-                      )}
-                      <tab.icon className="w-4 h-4 relative z-10" />
-                      <span className="text-[9px] font-semibold relative z-10">{tab.label}</span>
+                      <tab.icon className="w-4 h-4" />
+                      <span className="text-[10px] font-semibold">{tab.label}</span>
                     </button>
                   );
                 })}
@@ -719,7 +765,7 @@ export const NoteWorkspaceModal = ({
         )}
       </AnimatePresence>
 
-      <FlashcardsStudyModal 
+      <FlashcardsStudyModal
         isOpen={isStudyModalOpen}
         onClose={() => setIsStudyModalOpen(false)}
         noteId={note.id}

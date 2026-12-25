@@ -437,7 +437,7 @@ export const PlannerPage = () => {
             onDelete={triggerDeleteConfirm}
             onAIRebalance={() => setIsAiOptimizerOpen(true)}
           />
-          <AIInsights tasks={displayTasks} goals={dbGoals} />
+          <AIInsights tasks={displayTasks} goals={dbGoals} onOptimize={() => setIsAiOptimizerOpen(true)} />
         </div>
       </div>
 

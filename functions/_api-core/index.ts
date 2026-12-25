@@ -1,5 +1,5 @@
 import { corsHeaders } from "./utils";
-import { getDbClient } from "./db";
+import { getDbClient, ensureSchemaReady } from "./db";
 import { handleAuthRoutes } from "./routes/auth";
 import { handleApiRoutes } from "./routes/api";
 import { handleMetadataRoutes } from "./routes/metadata";
@@ -14,7 +14,7 @@ import { handleFeatureRoutes } from "./routes/features";
 
 export interface Env {
   TURSO_DATABASE_URL: string;
-  TURSO_AUTH_TOKEN: string;
+  TURSO_AUTH_TOKEN?: string;
   R2_BUCKET_NAME?: string;
   OPENAI_API_KEY?: string;
   LLAMAPARSE_API_KEY?: string;
@@ -33,6 +33,17 @@ export default {
       return new Response(null, { headers: corsHeaders });
     }
 
+    const db = getDbClient(env);
+    let schemaSelfHealed = false;
+    if (db) {
+      try {
+        schemaSelfHealed = await ensureSchemaReady(db, env.TURSO_DATABASE_URL);
+      } catch (err) {
+        console.warn("[schema-self-heal] Transient warning:", err);
+        schemaSelfHealed = false;
+      }
+    }
+
     if (url.pathname === "/status" || url.pathname === "/") {
       const isLocalBridge = !!(
         env.TURSO_DATABASE_URL?.startsWith("http://127.0.0.1") ||
@@ -43,6 +54,7 @@ export default {
           status: "healthy",
           workspace: "unimind-backend (turso-v2)",
           timestamp: new Date().toISOString(),
+          schemaSelfHealed,
           configuration: {
             tursoUrlPresent: !!env.TURSO_DATABASE_URL,
             tursoTokenPresent: !!env.TURSO_AUTH_TOKEN,
@@ -61,8 +73,6 @@ export default {
         }
       );
     }
-
-    const db = getDbClient(env);
 
     let response = await handleAiProxyRoutes(url, request, env);
     if (response) return response;

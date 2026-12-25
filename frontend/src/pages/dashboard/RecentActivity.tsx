@@ -1,60 +1,86 @@
 import { motion } from 'framer-motion';
 import { BarChart3, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { EmptyState } from '../../components/base/EmptyState';
+import { SkeletonLoader } from '../../components/base/SkeletonLoader';
 
 const fadeIn = {
-  initial: { opacity: 0, y: 20 },
+  initial: { opacity: 0, y: 12 },
   animate: { opacity: 1, y: 0 },
 };
 
-export const RecentActivity = ({ displayActivity, isLoading }: { displayActivity: any[], isLoading: boolean }) => {
+export const RecentActivity = ({
+  displayActivity,
+  isLoading,
+}: {
+  displayActivity: any[];
+  isLoading: boolean;
+}) => {
   const navigate = useNavigate();
 
   return (
     <motion.div
       variants={fadeIn}
-      className="lg:col-span-2 rounded-2xl glass-card overflow-hidden"
+      className="lg:col-span-2 rounded-2xl bg-[var(--surface-1)] border border-[var(--border-subtle)] overflow-hidden"
     >
-      <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.06]">
-        <h3 className="text-sm font-semibold text-white font-poppins flex items-center gap-2">
-          <BarChart3 className="w-4 h-4 text-primary-glow" />
+      <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)]">
+        <h3 className="text-sm font-semibold text-[var(--text-primary)] font-poppins flex items-center gap-2">
+          <BarChart3 className="w-4 h-4 text-primary" />
           Recent Activity
         </h3>
-        <button 
+        <button
+          type="button"
           onClick={() => navigate('/app/feed')}
-          className="text-[11px] text-primary-glow hover:text-primary font-semibold font-poppins flex items-center gap-1 transition-colors"
+          className="text-xs text-primary hover:opacity-80 font-medium font-poppins flex items-center gap-1 transition-opacity"
         >
           View All <ChevronRight className="w-3.5 h-3.5" />
         </button>
       </div>
-      <div className="divide-y divide-white/[0.04]">
+
+      <div className="divide-y divide-[var(--border-subtle)]">
         {isLoading ? (
-          <div className="px-6 py-8 text-center text-slate-500 text-sm font-poppins">Loading activity...</div>
+          <div className="p-4">
+            <SkeletonLoader variant="table" lines={4} />
+          </div>
         ) : displayActivity.length === 0 ? (
-          <div className="px-6 py-8 text-center text-slate-500 text-sm font-poppins">No recent activity.</div>
+          <EmptyState
+            icon={<BarChart3 className="w-5 h-5" />}
+            title="No recent activity"
+            description="Your study sessions, uploaded notes, and community updates will appear here."
+          />
         ) : (
           displayActivity.map((item, i) => {
             const Icon = item.icon;
             return (
-              <motion.div
+              <motion.button
                 key={i}
-                initial={{ opacity: 0, x: -10 }}
+                type="button"
+                initial={{ opacity: 0, x: -6 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.3 + i * 0.08 }}
+                transition={{ delay: i * 0.05, duration: 0.25 }}
                 onClick={() => navigate(item.path)}
-                className="flex items-center gap-4 px-6 py-4 hover:bg-white/[0.02] transition-colors cursor-pointer group"
+                className="w-full text-left flex items-center gap-4 px-6 py-4 hover:bg-[var(--surface-2)]/70 transition-colors cursor-pointer group"
               >
-                <div className={`w-9 h-9 rounded-xl ${item.bgColor} flex items-center justify-center shrink-0`}>
-                  <Icon className={`w-4.5 h-4.5 ${item.color}`} style={{ width: 18, height: 18 }} />
+                <div
+                  className={`w-9 h-9 rounded-xl ${item.bgColor || 'bg-[var(--surface-2)]'} border border-[var(--border-subtle)] flex items-center justify-center shrink-0`}
+                >
+                  <Icon
+                    className={`${item.color || 'text-primary'}`}
+                    style={{ width: 18, height: 18 }}
+                  />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-medium text-slate-200 font-poppins group-hover:text-white transition-colors truncate">
+                  <p className="text-[13px] font-medium text-[var(--text-primary)] font-poppins group-hover:text-primary transition-colors truncate">
                     {item.title}
                   </p>
-                  <p className="text-[11px] text-slate-500 font-poppins mt-0.5">{item.subtitle}</p>
+                  <p className="text-[11px] text-[var(--text-secondary)] font-poppins mt-0.5 truncate">
+                    {item.subtitle}
+                  </p>
                 </div>
-                <span className="text-[10px] text-slate-500 font-poppins shrink-0">{item.time}</span>
-              </motion.div>
+                <span className="text-[11px] text-[var(--text-muted)] font-poppins shrink-0 tabular-nums">
+                  {item.time}
+                </span>
+              </motion.button>
             );
           })
         )}

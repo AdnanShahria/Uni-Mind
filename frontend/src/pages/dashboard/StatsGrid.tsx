@@ -1,56 +1,149 @@
 import { motion } from 'framer-motion';
-import { ArrowUpRight } from 'lucide-react';
+import {
+  ArrowUpRight,
+  StickyNote,
+  Brain,
+  Flame,
+  Users,
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { TactileCard } from '../../components/libraries/bencho/TactileCard';
+import { AnimatedCounter } from '../../components/libraries/bencho/AnimatedCounter';
+import { SkeletonLoader } from '../../components/base/SkeletonLoader';
 
 const fadeIn = {
-  initial: { opacity: 0, y: 20 },
+  initial: { opacity: 0, y: 12 },
   animate: { opacity: 1, y: 0 },
 };
 
-export const StatsGrid = ({ stats }: { stats: any[] }) => {
+const FALLBACK_STATS = [
+  {
+    label: 'Notes Uploaded',
+    value: '0',
+    change: '+0 this week',
+    icon: StickyNote,
+    iconTint: 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20',
+    path: '/app/notes',
+  },
+  {
+    label: 'AI Queries',
+    value: '0',
+    change: '+0 today',
+    icon: Brain,
+    iconTint: 'text-purple-600 dark:text-purple-400 bg-purple-500/10 border-purple-500/20',
+    path: '/app/ai',
+  },
+  {
+    label: 'Study Streak',
+    value: '0',
+    change: 'days straight',
+    icon: Flame,
+    iconTint: 'text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20',
+    path: '/app/planner',
+  },
+  {
+    label: 'Connections',
+    value: '0',
+    change: '+0 new peers',
+    icon: Users,
+    iconTint: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/20',
+    path: '/app/communities',
+  },
+];
+
+const getIconTint = (label: string) => {
+  const key = label.toLowerCase();
+  if (key.includes('note')) {
+    return 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20';
+  }
+  if (key.includes('ai') || key.includes('quer')) {
+    return 'text-purple-600 dark:text-purple-400 bg-purple-500/10 border-purple-500/20';
+  }
+  if (key.includes('streak') || key.includes('flame')) {
+    return 'text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20';
+  }
+  if (key.includes('connect') || key.includes('peer')) {
+    return 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/20';
+  }
+  return 'text-primary bg-primary/10 border-primary/20';
+};
+
+export interface StatsGridProps {
+  stats: any[];
+  isLoading?: boolean;
+  onRetry?: () => void;
+}
+
+export const StatsGrid = ({ stats, isLoading = false }: StatsGridProps) => {
   const navigate = useNavigate();
 
-  if (stats.length === 0) {
+  if (isLoading) {
     return (
-      <motion.div variants={fadeIn} className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-        {[...Array(4)].map((_, i) => (
-          <div key={i} className="h-24 rounded-xl bg-white/[0.03] border border-white/[0.05] animate-pulse" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 xl:gap-5 mb-6">
+        {[0, 1, 2, 3].map((i) => (
+          <SkeletonLoader key={i} variant="card" lines={2} className="h-[112px] p-4" />
         ))}
-      </motion.div>
+      </div>
     );
   }
 
+  const displayStats = stats && stats.length > 0 ? stats : FALLBACK_STATS;
+
   return (
-    <motion.div variants={fadeIn} className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 xl:gap-5 mb-6">
-      {stats.map((stat, i) => {
-        const Icon = stat.icon;
+    <motion.div
+      variants={fadeIn}
+      className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 xl:gap-5 mb-6"
+    >
+      {displayStats.map((stat, i) => {
+        const Icon = stat.icon || StickyNote;
+        const rawVal = stat.value;
+        const numericVal =
+          typeof rawVal === 'number'
+            ? rawVal
+            : /^\d+(\.\d+)?$/.test(String(rawVal ?? '').trim())
+            ? Number(String(rawVal).trim())
+            : null;
+        const iconTint = stat.iconTint || getIconTint(stat.label || '');
+
         return (
           <motion.div
-            key={stat.label}
-            initial={{ opacity: 0, y: 20 }}
+            key={stat.label || i}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.1, duration: 0.4 }}
-            whileHover={{ y: -3, transition: { duration: 0.2 } }}
-            onClick={() => navigate(stat.path)}
-            className={`relative p-3 lg:p-4 rounded-xl bg-gradient-to-br ${stat.color} border ${stat.borderColor} overflow-hidden group cursor-pointer`}
+            transition={{ delay: i * 0.05, duration: 0.28 }}
           >
-            {/* Decorative glow blob */}
-            <div className="absolute -top-4 -right-4 w-20 h-20 bg-white/[0.03] rounded-full blur-xl group-hover:bg-white/[0.06] transition-all duration-500" />
-
-            <div className="relative z-10 flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-white/[0.07] border border-white/[0.1] flex items-center justify-center shrink-0">
-                  <Icon className={`w-4 h-4 ${stat.iconColor}`} />
+            <TactileCard
+              onClick={() => stat.path && navigate(stat.path)}
+              className="p-4 sm:p-5 h-full group"
+            >
+              <div className="flex items-start justify-between gap-2 mb-3">
+                <div
+                  className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${iconTint}`}
+                >
+                  <Icon className="w-4 h-4" />
                 </div>
-                <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-400 font-semibold font-poppins leading-tight">{stat.label}</p>
+                <ArrowUpRight className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
               </div>
-              <ArrowUpRight className="w-3.5 h-3.5 text-slate-600 group-hover:text-slate-300 transition-colors" />
-            </div>
 
-            <div className="relative z-10 flex items-baseline gap-2 mt-1">
-              <p className="text-xl lg:text-2xl font-bold text-white font-outfit leading-none">{stat.value}</p>
-              <p className={`text-[10px] sm:text-[11px] ${stat.changeColor} font-medium font-poppins`}>{stat.change}</p>
-            </div>
+              <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)] font-poppins truncate">
+                {stat.label}
+              </p>
+
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mt-1">
+                <p className="text-2xl sm:text-[26px] font-bold text-[var(--text-primary)] font-outfit leading-none tracking-tight">
+                  {numericVal !== null ? (
+                    <AnimatedCounter value={numericVal} duration={550} />
+                  ) : (
+                    stat.value ?? '0'
+                  )}
+                </p>
+                {stat.change && (
+                  <p className="text-[11px] font-medium text-[var(--text-secondary)] font-poppins truncate">
+                    {stat.change}
+                  </p>
+                )}
+              </div>
+            </TactileCard>
           </motion.div>
         );
       })}

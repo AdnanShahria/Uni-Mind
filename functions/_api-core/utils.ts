@@ -26,12 +26,16 @@ export function jsonResponse(
   });
 }
 
-export function getJwtSecret(env: { JWT_SECRET?: string }): string {
+export function getJwtSecret(env: { JWT_SECRET?: string; TURSO_AUTH_TOKEN?: string }): string {
   const secret = env?.JWT_SECRET?.trim();
-  if (!secret) {
-    throw new Error("Server misconfiguration: JWT_SECRET is not set.");
+  if (secret) {
+    return secret;
   }
-  return secret;
+  const tursoToken = env?.TURSO_AUTH_TOKEN?.trim();
+  if (tursoToken) {
+    return `unimind-derived-jwt:${tursoToken}`;
+  }
+  throw new Error("Server misconfiguration: JWT_SECRET is not set.");
 }
 
 function encodeBase64Url(source: Uint8Array | string): string {
@@ -174,7 +178,7 @@ export async function verifyToken(request: Request, secret: string): Promise<any
 
 export async function requireAuth(
   request: Request,
-  env: { JWT_SECRET?: string }
+  env: { JWT_SECRET?: string; TURSO_AUTH_TOKEN?: string }
 ): Promise<{ userId: string; email: string } | null> {
   const secret = getJwtSecret(env);
   const payload = await verifyToken(request, secret);
@@ -185,7 +189,7 @@ export async function requireAuth(
 export async function requireAdmin(
   request: Request,
   db: any,
-  env: { JWT_SECRET?: string }
+  env: { JWT_SECRET?: string; TURSO_AUTH_TOKEN?: string }
 ): Promise<{ user: any | null; errorResponse: Response | null }> {
   let secret: string;
   try {

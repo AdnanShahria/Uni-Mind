@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { turso } from '../../utils/tursoClient';
 import toast from 'react-hot-toast';
 import { type CommunityRole } from '../../utils/communityRoles';
+import { SkeletonLoader } from '../../components/base/SkeletonLoader';
 
 // Import components
 import { CommunityHero } from './detail/CommunityHero';
@@ -412,15 +413,7 @@ export const CommunityDetailPage = () => {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-        <div className="relative w-12 h-12">
-          <div className="w-12 h-12 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
-          <div className="absolute inset-2 rounded-full border border-primary/10 border-b-primary/50 animate-spin-reverse" />
-        </div>
-        <span className="text-sm font-poppins text-slate-400 tracking-wide">Opening community dashboard...</span>
-      </div>
-    );
+    return <SkeletonLoader variant="page" lines={6} />;
   }
 
   return (

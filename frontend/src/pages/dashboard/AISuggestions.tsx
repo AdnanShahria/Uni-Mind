@@ -1,67 +1,78 @@
 import { motion } from 'framer-motion';
-import { Sparkles, BookOpen, Zap, Users } from 'lucide-react';
+import { Sparkles, BookOpen, Zap, Users, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { SpotlightBentoCard } from '../../components/libraries/obsidian/SpotlightBentoCard';
+import { StatusPill } from '../../components/libraries/transitions/StatusPill';
+import { EmptyState } from '../../components/base/EmptyState';
 
 const fadeIn = {
-  initial: { opacity: 0, y: 20 },
+  initial: { opacity: 0, y: 12 },
   animate: { opacity: 1, y: 0 },
 };
 
 const iconMap: Record<string, any> = {
   BookOpen,
   Zap,
-  Users
+  Users,
 };
 
 export const AISuggestions = ({ suggestions }: { suggestions: any[] }) => {
   const navigate = useNavigate();
 
   return (
-    <motion.div
-      variants={fadeIn}
-      className="rounded-2xl bg-gradient-to-br from-primary/[0.06] via-secondary/[0.04] to-accent/[0.04] border border-primary/[0.12] overflow-hidden"
-    >
-      <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
-        <h3 className="text-sm font-semibold text-white font-poppins flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-primary-glow" />
-          AI Suggestions
-        </h3>
-        <span className="text-[9px] text-primary-glow font-bold uppercase tracking-wider font-poppins bg-primary/10 px-2.5 py-1 rounded-full border border-primary/20">
-          Smart
-        </span>
-      </div>
-      <div className="p-3 space-y-2">
-        {suggestions.length === 0 ? (
-          <div className="py-6 text-center text-slate-500 text-xs font-poppins">No suggestions available.</div>
-        ) : (
-          suggestions.map((item, i) => {
-            const Icon = iconMap[item.icon] || Sparkles;
-            return (
-              <motion.div
-                key={item.id || i}
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.5 + i * 0.1 }}
-                onClick={() => navigate(item.path)}
-                className="p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.05] hover:border-primary/25 transition-all cursor-pointer group flex items-center justify-between gap-3"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                    <Icon className="w-4 h-4 text-primary-glow" />
+    <motion.div variants={fadeIn}>
+      <SpotlightBentoCard>
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-subtle)]">
+          <h3 className="text-sm font-semibold text-[var(--text-primary)] font-poppins flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-primary" />
+            AI Suggestions
+          </h3>
+          <StatusPill label="Smart" variant="primary" dot />
+        </div>
+
+        <div className="p-3 space-y-2">
+          {suggestions.length === 0 ? (
+            <EmptyState
+              icon={<Sparkles className="w-5 h-5" />}
+              title="All caught up"
+              description="New personalized study recommendations will appear here as you upload notes and tasks."
+            />
+          ) : (
+            suggestions.map((item, i) => {
+              const Icon = iconMap[item.icon] || Sparkles;
+              return (
+                <motion.button
+                  key={item.id || i}
+                  type="button"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.1 + i * 0.06, duration: 0.25 }}
+                  onClick={() => navigate(item.path)}
+                  className="w-full text-left p-3 rounded-xl bg-[var(--surface-2)]/70 hover:bg-[var(--surface-2)] border border-[var(--border-subtle)] hover:border-primary/30 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer group/item flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
+                      <Icon className="w-4 h-4 text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[12.5px] font-semibold text-[var(--text-primary)] font-poppins leading-snug truncate">
+                        {item.title}
+                      </p>
+                      <p className="text-[11px] text-[var(--text-secondary)] font-poppins mt-0.5 leading-tight truncate">
+                        {item.reason}
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[12px] font-semibold text-slate-200 font-poppins leading-snug group-hover:text-white transition-colors truncate">{item.title}</p>
-                    <p className="text-[10px] text-slate-500 font-poppins mt-0.5 leading-tight truncate">{item.reason}</p>
-                  </div>
-                </div>
-                <button className="shrink-0 text-[10px] font-semibold text-primary-glow hover:text-white bg-primary/10 hover:bg-primary/25 px-2.5 py-1.5 rounded-lg transition-all font-poppins border border-primary/10 hover:border-primary/30">
-                  {item.action}
-                </button>
-              </motion.div>
-            );
-          })
-        )}
-      </div>
+                  <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-primary bg-primary/10 group-hover/item:bg-primary group-hover/item:text-white px-2.5 py-1.5 rounded-lg transition-colors font-poppins border border-primary/20">
+                    <span className="hidden sm:inline">{item.action}</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </span>
+                </motion.button>
+              );
+            })
+          )}
+        </div>
+      </SpotlightBentoCard>
     </motion.div>
   );
 };

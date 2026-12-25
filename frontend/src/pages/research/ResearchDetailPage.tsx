@@ -1,12 +1,26 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { 
-  ArrowLeft, Calendar, Award, BookOpen, FlaskConical,
-  Sparkles, Loader2, Copy, Users, Plus, Trash2, Save,
-  Activity, PenLine
+import {
+  ArrowLeft,
+  Calendar,
+  Award,
+  BookOpen,
+  FlaskConical,
+  Sparkles,
+  Loader2,
+  Copy,
+  Users,
+  Plus,
+  Trash2,
+  Save,
+  Activity,
+  PenLine,
 } from 'lucide-react';
 import { turso } from '../../utils/tursoClient';
+import { StatusPill } from '../../components/libraries/transitions/StatusPill';
+import { TactileCard } from '../../components/libraries/bencho/TactileCard';
+import { EmptyState } from '../../components/base/EmptyState';
 import toast from 'react-hot-toast';
 
 export const ResearchDetailPage = () => {
@@ -19,7 +33,6 @@ export const ResearchDetailPage = () => {
   const [userName, setUserName] = useState('Scholar');
   const [userId, setUserId] = useState<string | null>(null);
 
-  // Advanced Interactive Options State
   const [citations, setCitations] = useState(0);
   const [notes, setNotes] = useState('');
   const [status, setStatus] = useState('to_read');
@@ -27,7 +40,6 @@ export const ResearchDetailPage = () => {
   const [aiGenerating, setAiGenerating] = useState(false);
   const [aiAnalysis, setAiAnalysis] = useState<any>(null);
 
-  // Collaborators for this paper/project
   const [collaborators, setCollaborators] = useState<any[]>([]);
   const [newCollabName, setNewCollabName] = useState('');
   const [newCollabRole, setNewCollabRole] = useState('Co-Author');
@@ -35,7 +47,9 @@ export const ResearchDetailPage = () => {
   useEffect(() => {
     const fetchPaperDetails = async () => {
       try {
-        const { data: { user } } = await turso.auth.getUser();
+        const {
+          data: { user },
+        } = await turso.auth.getUser();
         if (!user) {
           toast.error('Please login first');
           navigate('/auth');
@@ -44,7 +58,6 @@ export const ResearchDetailPage = () => {
         setUserId(user.id);
         setUserName(user.user_metadata?.name || 'Scholar');
 
-        // Fetch single paper by ID using dynamic endpoint
         const { data: fetchedPapers, error } = await turso
           .from('research_papers')
           .select('*')
@@ -62,7 +75,6 @@ export const ResearchDetailPage = () => {
         setStatus(currentPaper.status || 'to_read');
         setNotes(currentPaper.abstract || '');
 
-        // Fetch collaborators for this user
         const { data: collabs } = await turso
           .from('research_collaborators')
           .select('*')
@@ -82,30 +94,22 @@ export const ResearchDetailPage = () => {
     fetchPaperDetails();
   }, [id, navigate]);
 
-  // Premium action: Update citations
   const handleUpdateCitations = async (increment: boolean) => {
     const newValue = Math.max(0, citations + (increment ? 1 : -1));
     setCitations(newValue);
     try {
-      await turso
-        .from('research_papers')
-        .update({ citations: newValue })
-        .eq('id', id);
+      await turso.from('research_papers').update({ citations: newValue }).eq('id', id);
     } catch (err) {
       console.error(err);
       toast.error('Failed to sync citations');
     }
   };
 
-  // Premium action: Persistent Notes Save
   const handleSaveNotes = async () => {
     setIsSaving(true);
     try {
-      await turso
-        .from('research_papers')
-        .update({ abstract: notes })
-        .eq('id', id);
-      toast.success('Research notes auto-saved successfully!');
+      await turso.from('research_papers').update({ abstract: notes }).eq('id', id);
+      toast.success('Research notes saved!');
     } catch (err) {
       console.error(err);
       toast.error('Failed to save notes');
@@ -114,14 +118,10 @@ export const ResearchDetailPage = () => {
     }
   };
 
-  // Premium action: Change Status
   const handleStatusChange = async (newStatus: string) => {
     setStatus(newStatus);
     try {
-      await turso
-        .from('research_papers')
-        .update({ status: newStatus })
-        .eq('id', id);
+      await turso.from('research_papers').update({ status: newStatus }).eq('id', id);
       toast.success(`Project status updated to ${newStatus.replace('_', ' ')}`);
     } catch (err) {
       console.error(err);
@@ -129,27 +129,27 @@ export const ResearchDetailPage = () => {
     }
   };
 
-  // Premium action: AI copilot generator
   const triggerAiAnalysis = () => {
     setAiGenerating(true);
-    // Simulate premium AI multi-perspective paper analysis
     setTimeout(() => {
       setAiAnalysis({
-        methodology: "Simulated methodology assessment finds high rigor, edge-computing focus, and potential constraints in bandwidth latency.",
+        methodology:
+          'Methodology assessment finds strong rigor, edge-computing focus, and potential constraints in bandwidth latency.',
         contributions: [
-          "Establishes a novel decentralized edge caching schema optimized for high concurrency.",
-          "Demonstrates a 27% latency reduction compared to classic centralized models.",
-          "Provides open-source benchmark suite for sub-10ms response latency verification."
+          'Establishes a decentralized edge caching schema optimized for high concurrency.',
+          'Demonstrates a 27% latency reduction compared to classic centralized models.',
+          'Provides open-source benchmark suite for sub-10ms response latency verification.',
         ],
-        weaknesses: "Requires significant edge node memory resources, which could restrict mobile deployment.",
-        nextSteps: "Recommend integrating a lightweight WebAssembly compilation target to run securely on resource-constrained IoT gateways."
+        weaknesses:
+          'Requires significant edge node memory resources, which could restrict mobile deployment.',
+        nextSteps:
+          'Recommend integrating a lightweight WebAssembly compilation target to run securely on resource-constrained IoT gateways.',
       });
       setAiGenerating(false);
       toast.success('AI Analysis Completed!');
-    }, 1500);
+    }, 1200);
   };
 
-  // Premium action: Collaborator Management
   const handleAddCollaborator = async () => {
     if (!newCollabName.trim()) return;
     try {
@@ -159,12 +159,17 @@ export const ResearchDetailPage = () => {
         name: newCollabName,
         role: newCollabRole,
         avatar: newCollabName.substring(0, 2).toUpperCase(),
-        color: ['from-rose-500 to-pink-500', 'from-blue-500 to-teal-500', 'from-purple-500 to-indigo-500', 'from-amber-500 to-orange-500'][Math.floor(Math.random() * 4)],
-        created_at: new Date().toISOString()
+        color: [
+          'from-rose-500 to-pink-500',
+          'from-blue-500 to-teal-500',
+          'from-purple-500 to-indigo-500',
+          'from-amber-500 to-orange-500',
+        ][Math.floor(Math.random() * 4)],
+        created_at: new Date().toISOString(),
       };
 
       await turso.from('research_collaborators').insert(newCollab);
-      setCollaborators(prev => [...prev, newCollab]);
+      setCollaborators((prev) => [...prev, newCollab]);
       setNewCollabName('');
       toast.success(`${newCollabName} added as collaborator!`);
     } catch (err) {
@@ -176,7 +181,7 @@ export const ResearchDetailPage = () => {
   const handleDeleteCollaborator = async (collabId: string) => {
     try {
       await turso.from('research_collaborators').delete().eq('id', collabId);
-      setCollaborators(prev => prev.filter(c => c.id !== collabId));
+      setCollaborators((prev) => prev.filter((c) => c.id !== collabId));
       toast.success('Collaborator removed');
     } catch (err) {
       console.error(err);
@@ -184,7 +189,6 @@ export const ResearchDetailPage = () => {
     }
   };
 
-  // Copy Citation logic
   const handleCopyCitation = (style: 'APA' | 'MLA' | 'IEEE') => {
     let citation = '';
     const authors = paper.authors || userName;
@@ -207,97 +211,113 @@ export const ResearchDetailPage = () => {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        <span className="text-sm font-poppins text-slate-400">Loading premium research portal...</span>
+        <Loader2 className="w-7 h-7 animate-spin text-primary" />
+        <span className="text-sm font-poppins text-[var(--text-muted)]">
+          Loading research workspace...
+        </span>
       </div>
     );
   }
 
   return (
-    <motion.div 
-      initial={{ opacity: 0, y: 15 }} 
-      animate={{ opacity: 1, y: 0 }} 
-      className="p-4 md:p-6 lg:p-8 max-w-[1400px] mx-auto space-y-6"
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="p-4 md:p-6 lg:p-8 max-w-[1400px] mx-auto space-y-6 pb-12"
     >
-      {/* Premium Back Navigation Header */}
-      <div className="flex items-center justify-between">
-        <button 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
           onClick={() => navigate('/app/research')}
-          className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors text-sm font-semibold font-poppins bg-white/[0.03] hover:bg-white/[0.08] px-4 py-2 rounded-xl border border-white/[0.06]"
+          className="inline-flex items-center gap-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors text-xs sm:text-sm font-medium font-poppins bg-[var(--surface-1)] hover:bg-[var(--surface-2)] px-4 py-2 rounded-xl border border-[var(--border-subtle)]"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Research Hub
         </button>
-        <div className="flex items-center gap-2">
+
+        <div className="flex items-center gap-2 flex-wrap">
           <button
+            type="button"
             onClick={() => navigate(`/app/research/${id}/audit`)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 hover:border-indigo-500/30 text-indigo-400 text-[11px] font-bold font-poppins transition-all"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--surface-1)] hover:bg-[var(--surface-2)] border border-[var(--border-subtle)] text-indigo-600 dark:text-indigo-400 text-xs font-medium font-poppins transition-colors"
           >
             <Activity className="w-3.5 h-3.5" /> Audit File
           </button>
           <button
+            type="button"
             onClick={() => navigate(`/app/research/${id}/write`)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/20 hover:border-purple-500/30 text-purple-400 text-[11px] font-bold font-poppins transition-all"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-semibold font-poppins transition-colors"
           >
             <PenLine className="w-3.5 h-3.5" /> Write Paper
           </button>
-          <div className="flex items-center gap-2 ml-1">
-            <BookOpen className="w-5 h-5 text-rose-400" />
-            <span className="text-xs text-rose-400/80 font-bold uppercase tracking-wider font-poppins">Premium Scholar Workspace</span>
-          </div>
         </div>
       </div>
 
-      {/* Main Glassmorphism Dashboard Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* LEFT COLUMN: Metadata, Status, Citations, Persistent Journal */}
         <div className="lg:col-span-2 space-y-6">
-          
-          {/* Paper Metadata Glass Card */}
-          <div className="rounded-2xl glass-card p-6 md:p-8 relative overflow-hidden border border-white/[0.06] bg-gradient-to-br from-[#0c1425] via-[#090d16] to-[#05070a]">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-rose-500/5 rounded-full blur-[80px] pointer-events-none" />
-            <div className="absolute bottom-0 left-0 w-64 h-64 bg-primary/5 rounded-full blur-[80px] pointer-events-none" />
-
-            <div className="flex flex-wrap items-center gap-3 mb-4">
-              <span className="text-[10px] text-rose-400 bg-rose-500/10 px-2.5 py-1 rounded-lg font-poppins font-medium uppercase tracking-wider">
-                Research Project
+          <div className="rounded-2xl bg-[var(--surface-1)] border border-[var(--border-subtle)] p-6 md:p-7">
+            <div className="flex flex-wrap items-center gap-2.5 mb-4">
+              <StatusPill label="Research Project" variant="primary" />
+              <span className="text-[11px] text-[var(--text-muted)] bg-[var(--surface-2)] border border-[var(--border-subtle)] px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 tabular-nums">
+                <Calendar className="w-3 h-3" /> Started{' '}
+                {new Date(paper.created_at).toLocaleDateString()}
               </span>
-              <span className="text-[10px] text-slate-400 bg-white/[0.06] px-2.5 py-1 rounded-lg font-poppins flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5" /> Start: {new Date(paper.created_at).toLocaleDateString()}
+              <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] ml-auto">
+                <BookOpen className="w-3.5 h-3.5 text-primary" /> Workspace
               </span>
             </div>
 
-            <h1 className="text-xl md:text-3xl font-extrabold font-outfit text-white leading-tight mb-4 group-hover:text-primary-glow transition-colors">
+            <h1 className="text-xl md:text-3xl font-bold font-outfit text-[var(--text-primary)] leading-tight mb-3 tracking-tight">
               {paper.title}
             </h1>
-            <p className="text-slate-300 text-sm md:text-base font-poppins font-medium">{paper.authors || userName}</p>
-            <p className="text-slate-500 text-xs md:text-sm font-poppins mt-1">UniMind Labs · {new Date(paper.created_at).getFullYear()}</p>
+            <p className="text-[var(--text-secondary)] text-sm md:text-base font-poppins font-medium">
+              {paper.authors || userName}
+            </p>
+            <p className="text-[var(--text-muted)] text-xs font-poppins mt-1 tabular-nums">
+              UniMind Labs · {new Date(paper.created_at).getFullYear()}
+            </p>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-6 border-t border-white/[0.06]">
-              {/* Citations Indicator */}
-              <div className="bg-white/[0.03] border border-white/[0.05] rounded-xl p-3 flex flex-col justify-between">
-                <span className="text-[10px] text-slate-500 uppercase tracking-wider font-bold font-poppins">Citations</span>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-[var(--border-subtle)]">
+              <div className="bg-[var(--surface-2)] border border-[var(--border-subtle)] rounded-xl p-3.5 flex flex-col justify-between">
+                <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">
+                  Citations
+                </span>
                 <div className="flex items-center justify-between mt-2">
-                  <span className="text-lg font-extrabold text-emerald-400 font-poppins">{citations}</span>
+                  <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                    {citations}
+                  </span>
                   <div className="flex gap-1">
-                    <button onClick={() => handleUpdateCitations(true)} className="p-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 hover:text-white transition-colors text-xs">+</button>
-                    <button onClick={() => handleUpdateCitations(false)} className="p-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 hover:text-white transition-colors text-xs">-</button>
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateCitations(true)}
+                      className="w-6 h-6 rounded-lg bg-[var(--surface-1)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-primary)] text-xs font-semibold transition-colors"
+                    >
+                      +
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateCitations(false)}
+                      className="w-6 h-6 rounded-lg bg-[var(--surface-1)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-primary)] text-xs font-semibold transition-colors"
+                    >
+                      -
+                    </button>
                   </div>
                 </div>
               </div>
 
-              {/* Status Segmented Control */}
-              <div className="col-span-1 sm:col-span-3 bg-white/[0.03] border border-white/[0.05] rounded-xl p-3 flex flex-col justify-between">
-                <span className="text-[10px] text-slate-500 uppercase tracking-wider font-bold font-poppins">Workspace status</span>
+              <div className="sm:col-span-3 bg-[var(--surface-2)] border border-[var(--border-subtle)] rounded-xl p-3.5 flex flex-col justify-between">
+                <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-semibold">
+                  Workspace Status
+                </span>
                 <div className="flex flex-wrap items-center gap-2 mt-2">
                   {['to_read', 'reading', 'writing', 'completed'].map((st) => (
-                    <button 
+                    <button
                       key={st}
+                      type="button"
                       onClick={() => handleStatusChange(st)}
-                      className={`text-[10px] font-bold font-poppins px-2.5 py-1.5 rounded-lg uppercase tracking-wider transition-all ${
-                        status === st 
-                          ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' 
-                          : 'bg-white/[0.04] text-slate-400 hover:bg-white/[0.08] hover:text-slate-200 border border-transparent'
+                      className={`text-[11px] font-medium font-poppins px-3 py-1.5 rounded-lg capitalize transition-colors border ${
+                        status === st
+                          ? 'bg-primary text-white border-primary'
+                          : 'bg-[var(--surface-1)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       {st.replace('_', ' ')}
@@ -308,85 +328,97 @@ export const ResearchDetailPage = () => {
             </div>
           </div>
 
-          {/* Research Journal Notebook Card */}
-          <div className="rounded-2xl glass-card p-6 border border-white/[0.06] bg-[#090d16] flex flex-col gap-4">
-            <div className="flex items-center justify-between">
+          <div className="rounded-2xl bg-[var(--surface-1)] border border-[var(--border-subtle)] p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-base font-bold text-white font-poppins flex items-center gap-2">
-                  <Award className="w-5 h-5 text-rose-400" /> Research Notes & Abstract Journal
+                <h3 className="text-base font-semibold text-[var(--text-primary)] font-outfit flex items-center gap-2">
+                  <Award className="w-4 h-4 text-primary" /> Research Notes &amp; Abstract Journal
                 </h3>
-                <p className="text-xs text-slate-400 font-poppins mt-0.5">Keep track of findings, references, or next steps</p>
+                <p className="text-xs text-[var(--text-muted)] font-poppins mt-0.5">
+                  Keep track of findings, references, and next steps
+                </p>
               </div>
-              <button 
+              <button
+                type="button"
                 onClick={handleSaveNotes}
                 disabled={isSaving}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold font-poppins transition-all shadow-[0_0_15px_rgba(244,63,94,0.2)]"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-semibold transition-colors disabled:opacity-50"
               >
-                {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                {isSaving ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Save className="w-3.5 h-3.5" />
+                )}
                 Save Notebook
               </button>
             </div>
 
-            <div className="relative">
-              <textarea 
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Write your research summary, paper critique, key points to verify, or thoughts here..."
-                rows={12}
-                className="w-full bg-black/30 border border-white/[0.06] rounded-xl p-4 text-[13px] text-slate-200 placeholder-slate-500 focus:border-rose-500/30 focus:shadow-[0_0_15px_rgba(244,63,94,0.05)] outline-none transition-all font-mono leading-relaxed resize-y"
-              />
-            </div>
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Write your research summary, paper critique, key points to verify, or thoughts here..."
+              rows={12}
+              className="w-full bg-[var(--surface-0)] border border-[var(--border-subtle)] focus:border-primary/50 rounded-xl p-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-colors font-mono leading-relaxed resize-y"
+            />
           </div>
         </div>
 
-        {/* RIGHT COLUMN: AI Analysis, Citation Builder, Collaborators */}
         <div className="space-y-6">
-
-          {/* Premium AI Co-Pilot Analytics Box */}
-          <div className="rounded-2xl glass-card p-6 border border-white/[0.06] bg-gradient-to-br from-[#0e0f19] to-[#080911] relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-[40px] pointer-events-none" />
-            <h3 className="text-sm font-bold text-white font-poppins flex items-center gap-2 mb-3">
+          <div className="rounded-2xl bg-[var(--surface-1)] border border-[var(--border-subtle)] p-5">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)] font-outfit flex items-center gap-2 mb-2">
               <Sparkles className="w-4 h-4 text-primary" /> AI Research Co-Pilot
             </h3>
-            <p className="text-[12px] text-slate-400 font-poppins leading-relaxed mb-4">
-              Get an instant deep analysis of this project's potential impacts, limitations, and future steps.
+            <p className="text-xs text-[var(--text-muted)] font-poppins leading-relaxed mb-4">
+              Get an instant analysis of this project&apos;s methodology, contributions, and next steps.
             </p>
 
             {aiAnalysis ? (
-              <div className="space-y-4">
-                <div className="bg-black/20 rounded-xl p-3 border border-white/[0.04]">
-                  <h4 className="text-[10px] text-primary-glow font-bold uppercase tracking-wider font-poppins">Methodology Assess</h4>
-                  <p className="text-[12px] text-slate-300 font-poppins mt-1 leading-normal">{aiAnalysis.methodology}</p>
+              <div className="space-y-3">
+                <div className="bg-[var(--surface-2)] rounded-xl p-3 border border-[var(--border-subtle)]">
+                  <h4 className="text-[10px] text-primary font-semibold uppercase tracking-wider">
+                    Methodology Assessment
+                  </h4>
+                  <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
+                    {aiAnalysis.methodology}
+                  </p>
                 </div>
-                <div className="bg-black/20 rounded-xl p-3 border border-white/[0.04]">
-                  <h4 className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider font-poppins">Core Contributions</h4>
-                  <ul className="list-disc pl-4 space-y-1 mt-1 text-[11.5px] text-slate-300 font-poppins leading-normal">
+                <div className="bg-[var(--surface-2)] rounded-xl p-3 border border-[var(--border-subtle)]">
+                  <h4 className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold uppercase tracking-wider">
+                    Core Contributions
+                  </h4>
+                  <ul className="list-disc pl-4 space-y-1 mt-1 text-xs text-[var(--text-secondary)] leading-relaxed">
                     {aiAnalysis.contributions.map((c: string, idx: number) => (
                       <li key={idx}>{c}</li>
                     ))}
                   </ul>
                 </div>
-                <div className="bg-black/20 rounded-xl p-3 border border-white/[0.04]">
-                  <h4 className="text-[10px] text-purple-400 font-bold uppercase tracking-wider font-poppins">Future Next Steps</h4>
-                  <p className="text-[12px] text-slate-300 font-poppins mt-1 leading-normal">{aiAnalysis.nextSteps}</p>
+                <div className="bg-[var(--surface-2)] rounded-xl p-3 border border-[var(--border-subtle)]">
+                  <h4 className="text-[10px] text-purple-600 dark:text-purple-400 font-semibold uppercase tracking-wider">
+                    Future Next Steps
+                  </h4>
+                  <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
+                    {aiAnalysis.nextSteps}
+                  </p>
                 </div>
-                <button 
+                <button
+                  type="button"
                   onClick={() => setAiAnalysis(null)}
-                  className="w-full text-center py-2 bg-white/[0.04] hover:bg-white/[0.08] text-[11px] text-slate-400 hover:text-slate-200 rounded-lg transition-colors font-poppins"
+                  className="w-full py-2 bg-[var(--surface-2)] hover:border-[var(--border-strong)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-xl transition-colors font-medium"
                 >
                   Clear AI Insights
                 </button>
               </div>
             ) : (
-              <button 
+              <button
+                type="button"
                 onClick={triggerAiAnalysis}
                 disabled={aiGenerating}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-primary/10 hover:bg-primary/20 border border-primary/20 hover:border-primary/40 text-[12px] font-bold text-primary-glow transition-all"
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-primary/10 hover:bg-primary/15 border border-primary/25 text-xs font-semibold text-primary transition-colors"
               >
                 {aiGenerating ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Engaging Deep Analyzer...
+                    Analyzing project...
                   </>
                 ) : (
                   <>
@@ -398,31 +430,44 @@ export const ResearchDetailPage = () => {
             )}
           </div>
 
-          {/* Interactive Collaborators widget */}
-          <div className="rounded-2xl glass-card p-6 border border-white/[0.06] bg-[#090d16] space-y-4">
-            <h3 className="text-sm font-bold text-white font-poppins flex items-center gap-2">
-              <Users className="w-4 h-4 text-emerald-400" /> Research Collaborators
+          <div className="rounded-2xl bg-[var(--surface-1)] border border-[var(--border-subtle)] p-5 space-y-4">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)] font-outfit flex items-center gap-2">
+              <Users className="w-4 h-4 text-emerald-500" /> Research Collaborators
             </h3>
 
-            {/* Collaborators List */}
             <div className="space-y-2">
               {collaborators.length === 0 ? (
-                <p className="text-slate-500 text-xs font-poppins py-2">No collaborators assigned to your projects yet.</p>
+                <EmptyState
+                  icon={<Users className="w-4 h-4" />}
+                  title="No collaborators yet"
+                  description="Add co-authors or reviewers below."
+                />
               ) : (
                 collaborators.map((collab) => (
-                  <div key={collab.id} className="flex items-center justify-between p-2.5 bg-black/25 border border-white/[0.04] rounded-xl">
-                    <div className="flex items-center gap-2.5">
-                      <div className={`w-8 h-8 rounded-lg bg-gradient-to-br ${collab.color} flex items-center justify-center font-bold text-xs text-white`}>
+                  <div
+                    key={collab.id}
+                    className="flex items-center justify-between p-2.5 bg-[var(--surface-2)] border border-[var(--border-subtle)] rounded-xl"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className={`w-8 h-8 rounded-lg bg-gradient-to-br ${collab.color} flex items-center justify-center font-bold text-[10px] text-white shrink-0`}
+                      >
                         {collab.avatar}
                       </div>
-                      <div>
-                        <p className="text-[12.5px] font-semibold text-slate-200 font-poppins">{collab.name}</p>
-                        <p className="text-[10px] text-slate-500 font-poppins mt-0.5">{collab.role}</p>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                          {collab.name}
+                        </p>
+                        <p className="text-[11px] text-[var(--text-muted)] truncate">
+                          {collab.role}
+                        </p>
                       </div>
                     </div>
-                    <button 
+                    <button
+                      type="button"
+                      aria-label={`Remove ${collab.name}`}
                       onClick={() => handleDeleteCollaborator(collab.id)}
-                      className="p-1.5 text-slate-500 hover:text-rose-400 rounded-lg hover:bg-rose-500/10 transition-colors"
+                      className="p-1.5 text-[var(--text-muted)] hover:text-rose-500 rounded-lg hover:bg-rose-500/10 transition-colors"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -431,29 +476,30 @@ export const ResearchDetailPage = () => {
               )}
             </div>
 
-            {/* Add Collaborator Form */}
-            <div className="pt-3 border-t border-white/[0.06] space-y-2">
-              <input 
+            <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
+              <input
                 type="text"
-                placeholder="Collaborator Name..."
+                placeholder="Collaborator name..."
                 value={newCollabName}
                 onChange={(e) => setNewCollabName(e.target.value)}
-                className="w-full bg-black/20 border border-white/[0.08] rounded-xl px-3 py-2 text-[12px] text-slate-200 focus:border-emerald-500/30 outline-none transition-all font-poppins"
+                className="w-full bg-[var(--surface-2)] border border-[var(--border-subtle)] focus:border-primary/50 rounded-xl px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-colors"
               />
               <div className="flex gap-2">
-                <select 
+                <select
                   value={newCollabRole}
                   onChange={(e) => setNewCollabRole(e.target.value)}
-                  className="flex-1 bg-black/20 border border-white/[0.08] rounded-xl px-3 py-2 text-[12px] text-slate-400 focus:border-emerald-500/30 outline-none transition-all font-poppins"
+                  className="flex-1 bg-[var(--surface-2)] border border-[var(--border-subtle)] focus:border-primary/50 rounded-xl px-3 py-2 text-xs text-[var(--text-primary)] outline-none transition-colors"
                 >
                   <option value="Co-Author">Co-Author</option>
                   <option value="Reviewer">Reviewer</option>
                   <option value="Principal Investigator">P.I.</option>
                   <option value="Advisor">Advisor</option>
                 </select>
-                <button 
+                <button
+                  type="button"
                   onClick={handleAddCollaborator}
-                  className="px-3 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/20 rounded-xl text-emerald-400 hover:text-emerald-300 font-semibold transition-all flex items-center justify-center"
+                  aria-label="Add collaborator"
+                  className="px-3 bg-primary hover:bg-primary/90 rounded-xl text-white transition-colors flex items-center justify-center"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -461,21 +507,21 @@ export const ResearchDetailPage = () => {
             </div>
           </div>
 
-          {/* Premium Citation Generator / Bibliography Card */}
-          <div className="rounded-2xl glass-card p-6 border border-white/[0.06] bg-[#090d16] space-y-4">
-            <h3 className="text-sm font-bold text-white font-poppins flex items-center gap-2">
-              <Award className="w-4 h-4 text-amber-400" /> Bibliography Center
+          <div className="rounded-2xl bg-[var(--surface-1)] border border-[var(--border-subtle)] p-5 space-y-4">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)] font-outfit flex items-center gap-2">
+              <Award className="w-4 h-4 text-amber-500" /> Bibliography Center
             </h3>
-            
-            <div className="flex items-center gap-2 border-b border-white/[0.06] pb-2">
+
+            <div className="flex items-center gap-1.5 border-b border-[var(--border-subtle)] pb-3">
               {(['APA', 'MLA', 'IEEE'] as const).map((style) => (
-                <button 
+                <button
                   key={style}
+                  type="button"
                   onClick={() => setCitationOpenStyle(style)}
-                  className={`text-[10px] font-bold font-poppins px-3 py-1 rounded-lg uppercase transition-all ${
-                    citationOpenStyle === style 
-                      ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' 
-                      : 'text-slate-500 hover:text-slate-300'
+                  className={`text-[11px] font-medium px-3 py-1 rounded-lg uppercase transition-colors border ${
+                    citationOpenStyle === style
+                      ? 'bg-primary/12 text-primary border-primary/25'
+                      : 'bg-transparent text-[var(--text-muted)] border-transparent hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {style}
@@ -483,66 +529,68 @@ export const ResearchDetailPage = () => {
               ))}
             </div>
 
-            <div className="bg-black/30 border border-white/[0.06] rounded-xl p-3.5 relative group/cite">
-              <p className="text-[11.5px] text-slate-300 font-mono leading-relaxed pr-8">
-                {citationOpenStyle === 'APA' && `${paper.authors || userName} (${new Date(paper.created_at).getFullYear()}). ${paper.title}. UniMind Research Library.`}
-                {citationOpenStyle === 'MLA' && `${paper.authors || userName}. "${paper.title}." UniMind Research Library, ${new Date(paper.created_at).getFullYear()}.`}
-                {citationOpenStyle === 'IEEE' && `[1] ${paper.authors || userName}, "${paper.title}," UniMind Research Library, ${new Date(paper.created_at).getFullYear()}.`}
+            <div className="bg-[var(--surface-2)] border border-[var(--border-subtle)] rounded-xl p-3.5 relative">
+              <p className="text-xs text-[var(--text-secondary)] font-mono leading-relaxed pr-8">
+                {citationOpenStyle === 'APA' &&
+                  `${paper.authors || userName} (${new Date(paper.created_at).getFullYear()}). ${paper.title}. UniMind Research Library.`}
+                {citationOpenStyle === 'MLA' &&
+                  `${paper.authors || userName}. "${paper.title}." UniMind Research Library, ${new Date(paper.created_at).getFullYear()}.`}
+                {citationOpenStyle === 'IEEE' &&
+                  `[1] ${paper.authors || userName}, "${paper.title}," UniMind Research Library, ${new Date(paper.created_at).getFullYear()}.`}
               </p>
-              <button 
+              <button
+                type="button"
+                aria-label="Copy citation"
                 onClick={() => handleCopyCitation(citationOpenStyle)}
-                className="absolute right-2 top-2 p-1.5 bg-white/[0.03] hover:bg-white/[0.1] text-slate-400 hover:text-white rounded-lg transition-all"
+                className="absolute right-2 top-2 p-1.5 bg-[var(--surface-1)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-lg transition-colors"
               >
                 <Copy className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
-
         </div>
-
       </div>
 
-      {/* 🧪 Premium Advanced Research Tools Row (Coming Soon) */}
-      <div className="pt-6 border-t border-white/[0.06] space-y-4">
-        <div className="flex items-center gap-2.5">
-          <FlaskConical className="w-5 h-5 text-indigo-400" />
-          <h3 className="text-base font-bold text-white font-poppins">🧪 Advanced Research Laboratory Tools (Beta)</h3>
+      <div className="pt-6 border-t border-[var(--border-subtle)] space-y-4">
+        <div className="flex items-center gap-2">
+          <FlaskConical className="w-4 h-4 text-primary" />
+          <h3 className="text-sm font-semibold text-[var(--text-primary)] font-outfit">
+            Upcoming Laboratory Tools
+          </h3>
         </div>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
           {[
             {
-              title: "AI Peer Review Simulator",
-              desc: "Simulate a rigorous double-blind peer review before submission. Receives suggestions on strength of claims, code reproduction metrics, and structural improvements.",
-              gradient: "from-indigo-500/10 to-purple-500/10",
-              border: "border-indigo-500/20"
+              title: 'AI Peer Review Simulator',
+              desc: 'Simulate a double-blind peer review before submission with structured critique on claims and methodology.',
             },
             {
-              title: "LaTeX Collaborative Workspace",
-              desc: "Write papers in LaTeX simultaneously with co-authors. Includes automatic equation renderers, PDF compilation previews, and real-time cursor sync on the edge.",
-              gradient: "from-rose-500/10 to-pink-500/10",
-              border: "border-rose-500/20"
+              title: 'LaTeX Collaborative Workspace',
+              desc: 'Write papers in LaTeX with co-authors including live equation rendering and PDF compilation previews.',
             },
             {
-              title: "Grant Funding Matcher",
-              desc: "AI-scans your research abstract and automatically matches your project to thousands of active government, institutional, or private venture capital research grants.",
-              gradient: "from-emerald-500/10 to-teal-500/10",
-              border: "border-emerald-500/20"
+              title: 'Grant Funding Matcher',
+              desc: 'Scan your research abstract to match with active government, institutional, and private research grants.',
             },
             {
-              title: "Bibliography Auto-Publisher",
-              desc: "Automate citation formatting into over 4,000 journal-specific bibliography styles and export directly to EndNote, BibTeX, or Zotero libraries in one-click.",
-              gradient: "from-amber-500/10 to-orange-500/10",
-              border: "border-amber-500/20"
-            }
+              title: 'Bibliography Auto-Publisher',
+              desc: 'Format citations into journal-specific styles and export directly to BibTeX, EndNote, or Zotero.',
+            },
           ].map((tool, idx) => (
-            <div key={idx} className={`rounded-2xl bg-gradient-to-br ${tool.gradient} border ${tool.border} p-5 relative overflow-hidden group`}>
-              <div className="absolute top-3 right-3 px-2 py-0.5 rounded bg-primary/20 text-primary-glow font-bold text-[9px] uppercase tracking-wider font-poppins animate-pulse">
-                Coming Soon
+            <TactileCard key={idx} className="p-4 flex flex-col justify-between gap-3">
+              <div>
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <h4 className="text-xs sm:text-sm font-semibold text-[var(--text-primary)] font-outfit leading-snug">
+                    {tool.title}
+                  </h4>
+                  <StatusPill label="Soon" variant="neutral" />
+                </div>
+                <p className="text-xs text-[var(--text-muted)] font-poppins leading-relaxed">
+                  {tool.desc}
+                </p>
               </div>
-              <h4 className="text-[13px] font-bold text-slate-200 font-poppins group-hover:text-white transition-colors">{tool.title}</h4>
-              <p className="text-[11.5px] text-slate-400 font-poppins mt-2 leading-relaxed">{tool.desc}</p>
-            </div>
+            </TactileCard>
           ))}
         </div>
       </div>

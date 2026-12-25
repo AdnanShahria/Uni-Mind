@@ -3,8 +3,8 @@ import { turso } from '../../utils/tursoClient';
 import { MessagesSidebar } from './MessagesSidebar';
 import { ChatArea } from './ChatArea';
 import { NewChatModal } from './NewChatModal';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, X, MessageCircle, Edit, MoreHorizontal } from 'lucide-react';
+import { SpringModal } from '../../components/libraries/transitions/SpringModal';
+import { Sparkles, MessageCircle, Edit, MoreHorizontal } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTopBarContext } from '../../contexts/TopBarContext';
 
@@ -32,19 +32,26 @@ export const MessagesPage = () => {
   useEffect(() => {
     setLeftContent(
       <div className="flex items-center justify-between w-full pr-2">
-        <h2 className="text-lg font-bold font-outfit text-white flex items-center gap-2">
-          <MessageCircle className="w-5 h-5 text-cyan-400" />
+        <h2 className="text-lg font-semibold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+          <span className="w-8 h-8 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+            <MessageCircle className="w-4 h-4" />
+          </span>
           UniChat
         </h2>
         <div className="flex items-center gap-1">
-          <button 
+          <button
+            type="button"
             onClick={() => setIsNewChatOpen(true)}
-            className="w-8 h-8 rounded-lg hover:bg-white/[0.06] flex items-center justify-center text-slate-400 hover:text-white transition-colors"
+            className="w-8 h-8 rounded-lg hover:bg-[var(--surface-2)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
             title="New Message"
           >
             <Edit className="w-4 h-4" />
           </button>
-          <button className="w-8 h-8 rounded-lg hover:bg-white/[0.06] flex items-center justify-center text-slate-400 hover:text-white transition-colors">
+          <button
+            type="button"
+            className="w-8 h-8 rounded-lg hover:bg-[var(--surface-2)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+            aria-label="More options"
+          >
             <MoreHorizontal className="w-4 h-4" />
           </button>
         </div>
@@ -101,7 +108,7 @@ export const MessagesPage = () => {
 
   const generateSmartReplies = async (lastMsgContent: string) => {
     const prompt = `Generate 3 short, conversational reply suggestions (max 5 words each) to the following message. Return ONLY a JSON array of strings, nothing else. Message: "${lastMsgContent}"`;
-    
+
     try {
       const content = await callAI(
         [{ role: 'user', content: prompt }],
@@ -110,7 +117,7 @@ export const MessagesPage = () => {
           temperature: 0.7
         }
       );
-      
+
       const match = content.match(/\[.*\]/s);
       if (match) {
         const parsed = JSON.parse(match[0]);
@@ -172,7 +179,6 @@ export const MessagesPage = () => {
     }
   };
 
-   
   useEffect(() => {
     if (activeConv && currentUser) {
       fetchMessages(activeConv.id, currentUser.id);
@@ -207,7 +213,7 @@ export const MessagesPage = () => {
 
   const handleSendMessage = async (content: string, metadata: any = {}) => {
     if (!currentUser || !activeConv) return;
-    
+
     const { error } = await turso.from('messages').insert([{
       conversation_id: activeConv.id,
       sender_id: currentUser.id,
@@ -221,12 +227,12 @@ export const MessagesPage = () => {
     } else {
       // Refresh messages immediately
       fetchMessages(activeConv.id, currentUser.id);
-      
+
       // Update conversation updated_at for sorting
       await turso.from('conversations')
         .update({ updated_at: new Date().toISOString() })
         .eq('id', activeConv.id);
-        
+
       fetchConversations();
     }
   };
@@ -234,15 +240,15 @@ export const MessagesPage = () => {
   const handleReaction = async (messageId: string, emoji: string) => {
     const msg = dbMessages.find(m => m.id === messageId);
     if (!msg) return;
-    
+
     const newMetadata = { ...msg.metadata };
     newMetadata.reactions = newMetadata.reactions || [];
     if (!newMetadata.reactions.includes(emoji)) {
       newMetadata.reactions.push(emoji);
-      
+
       // Optimistic update
       setDbMessages(prev => prev.map(m => m.id === messageId ? { ...m, metadata: newMetadata } : m));
-      
+
       await turso.from('messages').update({ metadata: JSON.stringify(newMetadata) }).eq('id', messageId);
     }
   };
@@ -253,7 +259,7 @@ export const MessagesPage = () => {
       return;
     }
     setIsSummarizing(true);
-    
+
     const convoText = dbMessages.map(m => `${m.sender}: ${m.content}`).join('\n');
     const prompt = `You are a helpful AI assistant. Summarize the following chat thread in a few concise bullet points so the user can quickly catch up on what they missed.
 
@@ -280,7 +286,7 @@ Format your output as a markdown list of key points. Keep it brief.`;
 
   return (
     <>
-      <div className="flex h-[calc(100vh-120px)] md:h-[calc(100vh-64px)]">
+      <div className="flex h-[calc(100vh-120px)] md:h-[calc(100vh-64px)] bg-[var(--surface-0)] overflow-hidden">
         {/* On mobile: show sidebar when no active conv, hide when conv is selected */}
         <div className={`${activeConv ? 'hidden md:flex' : 'flex'} flex-col w-full md:w-80 shrink-0`}>
           <MessagesSidebar
@@ -288,6 +294,7 @@ Format your output as a markdown list of key points. Keep it brief.`;
             conversations={dbConversations}
             activeConv={activeConv}
             setActiveConv={setActiveConv}
+            onNewChat={() => setIsNewChatOpen(true)}
           />
         </div>
         {/* On mobile: show chat area only when a conv is selected */}
@@ -301,6 +308,8 @@ Format your output as a markdown list of key points. Keep it brief.`;
             smartReplies={smartReplies}
             onReact={handleReaction}
             onBack={() => setActiveConv(null)}
+            summary={summary}
+            onDismissSummary={() => setSummary('')}
           />
         </div>
       </div>
@@ -316,57 +325,30 @@ Format your output as a markdown list of key points. Keep it brief.`;
       />
 
       {/* AI Summary Modal */}
-      <AnimatePresence>
-        {summary && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setSummary('')}
-              className="absolute inset-0"
-            />
-            
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 20 }}
-              className="relative w-full max-w-lg bg-slate-900/90 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-6 shadow-2xl font-poppins"
-            >
-              <div className="flex items-center justify-between border-b border-white/[0.06] pb-4 mb-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-purple-500/10 border border-purple-500/20 rounded-xl text-purple-400">
-                    <Sparkles className="w-5 h-5 text-purple-400" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold font-outfit text-white">Thread Summary</h3>
-                    <p className="text-[11px] text-slate-400">AI-generated recap of the conversation</p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setSummary('')}
-                  className="p-1.5 rounded-lg hover:bg-white/[0.06] text-slate-400 hover:text-white transition-colors"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="space-y-3 bg-white/[0.02] border border-white/[0.04] p-4 rounded-xl max-h-[60vh] overflow-y-auto custom-scrollbar text-sm text-slate-300 leading-relaxed whitespace-pre-wrap">
-                {summary}
-              </div>
-              
-              <div className="mt-6 flex justify-end">
-                <button
-                  onClick={() => setSummary('')}
-                  className="px-5 py-2 text-xs font-bold text-white bg-primary hover:bg-primary-glow rounded-xl transition-all shadow-[0_0_15px_rgba(59,130,246,0.3)]"
-                >
-                  Done
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      <SpringModal
+        isOpen={Boolean(summary)}
+        onClose={() => setSummary('')}
+        title="Thread Summary"
+        subtitle="AI-generated recap of the conversation"
+        size="md"
+      >
+        <div className="flex items-center gap-2 mb-3 text-xs font-medium text-primary">
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>Key points</span>
+        </div>
+        <div className="bg-[var(--surface-2)] border border-[var(--border-subtle)] p-4 rounded-xl max-h-[55vh] overflow-y-auto custom-scrollbar text-sm text-[var(--text-secondary)] leading-relaxed whitespace-pre-wrap">
+          {summary}
+        </div>
+        <div className="mt-5 flex justify-end">
+          <button
+            type="button"
+            onClick={() => setSummary('')}
+            className="px-4 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors"
+          >
+            Done
+          </button>
+        </div>
+      </SpringModal>
     </>
   );
 };

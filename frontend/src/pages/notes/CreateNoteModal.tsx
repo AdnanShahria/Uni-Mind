@@ -1,17 +1,19 @@
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, Send, FolderOpen, Sparkles, Loader2, UploadCloud, CheckCircle2, PenLine } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Send, FolderOpen, Sparkles, Loader2, UploadCloud, CheckCircle2, PenLine } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { turso } from '../../utils/tursoClient';
 import { toast } from 'react-hot-toast';
 import { extractFileContent as extractFile, getTitleFromFilename, ACCEPTED_FILE_TYPES } from './fileExtractor';
+import { SpringModal } from '../../components/libraries/transitions/SpringModal';
+import { SlidingTabs } from '../../components/libraries/transitions/SlidingTabs';
 
 const NOTE_COLORS = [
-  { label: 'Blue', value: 'text-blue-400' },
-  { label: 'Emerald', value: 'text-emerald-400' },
-  { label: 'Purple', value: 'text-purple-400' },
-  { label: 'Amber', value: 'text-amber-400' },
-  { label: 'Rose', value: 'text-rose-400' },
-  { label: 'Cyan', value: 'text-cyan-400' },
+  { label: 'Blue', value: 'text-blue-400', bg: 'bg-blue-500' },
+  { label: 'Emerald', value: 'text-emerald-400', bg: 'bg-emerald-500' },
+  { label: 'Purple', value: 'text-purple-400', bg: 'bg-purple-500' },
+  { label: 'Amber', value: 'text-amber-400', bg: 'bg-amber-500' },
+  { label: 'Rose', value: 'text-rose-400', bg: 'bg-rose-500' },
+  { label: 'Cyan', value: 'text-cyan-400', bg: 'bg-cyan-500' },
 ];
 
 interface CreateNoteModalProps {
@@ -41,7 +43,6 @@ export const CreateNoteModal = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [creationMode, setCreationMode] = useState<'upload' | 'manual'>('upload');
 
-  // File Upload States
   const [isDragging, setIsDragging] = useState(false);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [isExtracting, setIsExtracting] = useState(false);
@@ -57,6 +58,7 @@ export const CreateNoteModal = ({
       setCreationMode(initialContent ? 'manual' : 'upload');
       fetchFolders();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, initialTitle, initialContent, currentFolderId]);
 
   const fetchFolders = async () => {
@@ -69,7 +71,6 @@ export const CreateNoteModal = ({
     if (data) setFolders(data);
   };
 
-  // Store a blob URL for iframe-viewable files (PDF, DOCX, images)
   const [fileBlobUrl, setFileBlobUrl] = useState<string | null>(null);
 
   const handleFile = async (file: File) => {
@@ -125,7 +126,7 @@ export const CreateNoteModal = ({
       if (!user) { toast.error('Please sign in first'); return; }
 
       const folderId: string | null = selectedFolder || currentFolderId;
-      
+
       let base64FileUrl = fileBlobUrl;
       if (uploadedFile) {
         const fileToBase64 = (file: File): Promise<string> => {
@@ -139,7 +140,7 @@ export const CreateNoteModal = ({
         try {
           base64FileUrl = await fileToBase64(uploadedFile);
         } catch (e) {
-          console.error("Failed to convert file to base64", e);
+          console.error('Failed to convert file to base64', e);
         }
       }
 
@@ -171,224 +172,190 @@ export const CreateNoteModal = ({
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
-        onClick={onClose}
-      >
-        <motion.div
-          initial={{ scale: 0.95, opacity: 0, y: 20 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          exit={{ scale: 0.95, opacity: 0, y: 20 }}
-          onClick={e => e.stopPropagation()}
-          className="w-full max-w-2xl bg-[#0d1526] border border-white/[0.08] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[95vh]"
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.06] bg-[#0A0D1A]">
-            <h2 className="text-base font-semibold text-white font-outfit flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-primary-glow" />
-              Smart Note Upload
-            </h2>
-            <button onClick={onClose} className="p-2 rounded-xl hover:bg-white/[0.06] transition-colors text-slate-400 hover:text-white">
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+    <SpringModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Smart Note Upload"
+      subtitle="Upload a document for automatic extraction or start writing fresh"
+      size="lg"
+    >
+      <div className="space-y-5">
+        <div className="flex justify-center">
+          <SlidingTabs
+            activeTab={creationMode}
+            onChange={setCreationMode}
+            tabs={[
+              { id: 'upload', label: 'Upload Document', icon: <UploadCloud className="w-3.5 h-3.5" /> },
+              { id: 'manual', label: 'Write Manually', icon: <PenLine className="w-3.5 h-3.5" /> },
+            ]}
+          />
+        </div>
 
-          {/* Body */}
-          <div className="p-6 space-y-5 overflow-y-auto flex-1 custom-scrollbar">
-            
-            {/* Mode Toggle */}
-            <div className="flex bg-[#0A0D1A] p-1 rounded-xl w-full max-w-[400px] mx-auto border border-white/[0.08]">
-              <button 
-                onClick={() => setCreationMode('upload')}
-                className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${creationMode === 'upload' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.02]'}`}
-              >
-                <UploadCloud className="w-4 h-4" />
-                Upload Document
-              </button>
-              <button 
-                onClick={() => setCreationMode('manual')}
-                className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${creationMode === 'manual' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.02]'}`}
-              >
-                <PenLine className="w-4 h-4" />
-                Write Manually
-              </button>
-            </div>
+        {creationMode === 'upload' && (
+          <div
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            onClick={() => !isExtracting && fileInputRef.current?.click()}
+            className={`relative border-2 border-dashed rounded-2xl p-7 flex flex-col items-center justify-center text-center transition-colors cursor-pointer ${
+              isDragging
+                ? 'border-primary bg-primary/10'
+                : 'border-[var(--border-strong)] bg-[var(--surface-2)]/60 hover:bg-[var(--surface-2)]'
+            }`}
+          >
+            <input
+              type="file"
+              ref={fileInputRef}
+              className="hidden"
+              accept={ACCEPTED_FILE_TYPES}
+              onChange={(e) => e.target.files && handleFile(e.target.files[0])}
+            />
 
-            {/* Drag and Drop Zone */}
-            {creationMode === 'upload' && (
-              <div 
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                onClick={() => !isExtracting && fileInputRef.current?.click()}
-                className={`relative border-2 border-dashed rounded-2xl p-8 flex flex-col items-center justify-center text-center transition-all cursor-pointer overflow-hidden ${
-                  isDragging ? 'border-primary bg-primary/10' : 'border-white/10 bg-white/[0.02] hover:bg-white/[0.04]'
-                }`}
-              >
-              <input 
-                type="file" 
-                ref={fileInputRef} 
-                className="hidden" 
-                accept={ACCEPTED_FILE_TYPES}
-                onChange={(e) => e.target.files && handleFile(e.target.files[0])}
-              />
-              
-              {isExtracting ? (
-                <div className="flex flex-col items-center gap-4 z-10">
-                  <div className="relative">
-                    <Loader2 className="w-10 h-10 text-primary animate-spin" />
-                    <Sparkles className="w-4 h-4 text-purple-400 absolute top-0 right-0 animate-ping" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-white mb-1">AI Cognitive Engine Scanning...</h3>
-                    <p className="text-[11px] text-slate-400">Extracting text, formulas, and concepts using OCR</p>
-                  </div>
-                  {/* Fake progress bar */}
-                  <div className="w-48 h-1.5 bg-white/10 rounded-full overflow-hidden mt-2">
-                    <motion.div 
-                      initial={{ width: '0%' }}
-                      animate={{ width: '100%' }}
-                      transition={{ duration: 2.5, ease: "easeInOut" }}
-                      className="h-full bg-gradient-to-r from-primary to-purple-500 rounded-full"
-                    />
-                  </div>
-                </div>
-              ) : uploadedFile ? (
-                <div className="flex flex-col items-center gap-3 z-10">
-                  <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-                    <CheckCircle2 className="w-6 h-6 text-emerald-400" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-white">{uploadedFile.name}</h3>
-                    <p className="text-[11px] text-emerald-400">Successfully processed. Content auto-filled below.</p>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center gap-3 z-10">
-                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-1 group-hover:scale-110 transition-transform">
-                    <UploadCloud className="w-5 h-5 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-200">Drag & Drop Any Document</h3>
-                    <p className="text-[11px] text-slate-500 mt-1">or click to browse local files. Supports PDF, Word, Code, Text, Images & more.</p>
-                  </div>
-                </div>
-              )}
-            </div>
-            )}
-
-            <div className={`grid gap-5 ${creationMode === 'upload' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
-              {/* Left Column */}
-              <div className="space-y-5">
-                {/* Title */}
+            {isExtracting ? (
+              <div className="flex flex-col items-center gap-3">
+                <Loader2 className="w-9 h-9 text-primary animate-spin" />
                 <div>
-                  <label className="text-[10px] text-slate-500 font-poppins uppercase tracking-wider font-semibold mb-1.5 block">Title *</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Quantum Mechanics Chapter 5"
-                    value={title}
-                    onChange={e => setTitle(e.target.value)}
-                    className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl px-4 py-3 text-sm text-slate-100 font-poppins placeholder-slate-600 outline-none focus:border-primary/40 transition-colors"
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-0.5">
+                    Extracting Document Content...
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)]">Parsing text, pages, and structure</p>
+                </div>
+                <div className="w-48 h-1.5 bg-[var(--surface-1)] rounded-full overflow-hidden mt-1">
+                  <motion.div
+                    initial={{ width: '0%' }}
+                    animate={{ width: '100%' }}
+                    transition={{ duration: 2.2, ease: 'easeInOut' }}
+                    className="h-full bg-primary rounded-full"
                   />
-                </div>
-
-                {/* Folder */}
-                <div>
-                  <label className="text-[10px] text-slate-500 font-poppins uppercase tracking-wider font-semibold mb-1.5 block flex items-center gap-1">
-                    <FolderOpen className="w-3 h-3" /> Save to Folder
-                  </label>
-                  <select
-                    value={selectedFolder}
-                    onChange={e => setSelectedFolder(e.target.value)}
-                    className="w-full bg-white/[0.03] border border-white/[0.08] rounded-xl px-3 py-2.5 text-sm text-slate-300 font-poppins outline-none focus:border-primary/40 transition-colors"
-                  >
-                    <option value="">Home (Root)</option>
-                    {folders.map(f => (
-                      <option key={f.id} value={f.id}>{f.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Color tag */}
-                <div>
-                  <label className="text-[10px] text-slate-500 font-poppins uppercase tracking-wider font-semibold mb-2 block">Color Tag</label>
-                  <div className="flex gap-2">
-                    {NOTE_COLORS.map(c => (
-                      <button
-                        key={c.value}
-                        onClick={() => setColor(c.value)}
-                        className={`w-7 h-7 rounded-full border-2 transition-all ${c.value.replace('text-', 'bg-').replace('-400', '-500/60')} ${
-                          color === c.value ? 'border-white scale-110' : 'border-transparent opacity-60'
-                        }`}
-                      />
-                    ))}
-                  </div>
                 </div>
               </div>
-
-              {/* Right Column (Content) */}
-              {creationMode === 'upload' ? (
-                <div className="flex flex-col h-full">
-                  <label className="text-[10px] text-slate-500 font-poppins uppercase tracking-wider font-semibold mb-1.5 block">
-                    Extracted Content
-                  </label>
-                  <textarea
-                    placeholder="Content will appear here after AI parsing..."
-                    value={content}
-                    onChange={e => setContent(e.target.value)}
-                    className="w-full h-full min-h-[250px] bg-white/[0.03] border border-white/[0.08] rounded-xl px-4 py-3 text-sm text-slate-300 font-poppins placeholder-slate-600 resize-none outline-none focus:border-primary/40 transition-colors"
-                  />
+            ) : uploadedFile ? (
+              <div className="flex flex-col items-center gap-2.5">
+                <div className="w-11 h-11 rounded-xl bg-emerald-500/12 border border-emerald-500/25 flex items-center justify-center">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                 </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center h-full min-h-[200px] bg-white/[0.02] border border-white/[0.05] rounded-xl p-6 text-center border-dashed">
-                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-3">
-                    <Sparkles className="w-5 h-5 text-primary" />
-                  </div>
-                  <h3 className="text-sm font-semibold text-white mb-1">Ready for Deep Work</h3>
-                  <p className="text-xs text-slate-400">
-                    Your note will be created empty. Click "Create & Enter Workspace" below to open the rich text editor and start writing.
+                <div>
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">{uploadedFile.name}</h3>
+                  <p className="text-xs text-emerald-600 dark:text-emerald-400">Successfully processed. Content ready below.</p>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-2.5">
+                <div className="w-11 h-11 rounded-xl bg-primary/12 border border-primary/25 flex items-center justify-center text-primary">
+                  <UploadCloud className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">Drag & Drop Any Document</h3>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                    Supports PDF, Word, Code, Text, and Images.
                   </p>
                 </div>
-              )}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className={`grid gap-5 ${creationMode === 'upload' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
+          <div className="space-y-4">
+            <div>
+              <label className="text-[11px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold mb-1.5 block">
+                Title *
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Quantum Mechanics Chapter 5"
+                value={title}
+                onChange={e => setTitle(e.target.value)}
+                className="w-full bg-[var(--surface-2)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] outline-none focus:border-primary/50 transition-colors"
+              />
             </div>
 
-          </div>
+            <div>
+              <label className="text-[11px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold mb-1.5 flex items-center gap-1">
+                <FolderOpen className="w-3.5 h-3.5" /> Save to Folder
+              </label>
+              <select
+                value={selectedFolder}
+                onChange={e => setSelectedFolder(e.target.value)}
+                className="w-full bg-[var(--surface-2)] border border-[var(--border-subtle)] rounded-xl px-3 py-2.5 text-sm text-[var(--text-primary)] outline-none focus:border-primary/50 transition-colors"
+              >
+                <option value="">Home (Root)</option>
+                {folders.map(f => (
+                  <option key={f.id} value={f.id}>{f.name}</option>
+                ))}
+              </select>
+            </div>
 
-          {/* Footer */}
-          <div className="px-6 py-4 border-t border-white/[0.06] bg-[#0A0D1A] flex items-center justify-between">
-            <span className="text-[11px] text-slate-500 font-poppins">
-              {content.length > 0 ? `${content.length} characters extracted` : 'No content'}
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={onClose}
-                className="px-4 py-2 text-sm font-semibold text-slate-400 hover:text-white transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSubmit}
-                disabled={isSubmitting || !title.trim() || isExtracting}
-                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-glow text-white text-sm font-semibold font-poppins transition-all shadow-[0_0_15px_rgba(59,130,246,0.3)] disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 active:scale-95"
-              >
-                {isSubmitting ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Send className="w-4 h-4" />
-                )}
-                {isSubmitting ? 'Saving...' : (creationMode === 'manual' ? 'Create & Enter Workspace' : 'Save Document')}
-              </button>
+            <div>
+              <label className="text-[11px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold mb-2 block">
+                Color Tag
+              </label>
+              <div className="flex gap-2">
+                {NOTE_COLORS.map(c => (
+                  <button
+                    type="button"
+                    key={c.value}
+                    aria-label={c.label}
+                    onClick={() => setColor(c.value)}
+                    className={`w-7 h-7 rounded-full border-2 transition-transform ${c.bg} ${
+                      color === c.value ? 'border-[var(--text-primary)] scale-110' : 'border-transparent opacity-65 hover:opacity-100'
+                    }`}
+                  />
+                ))}
+              </div>
             </div>
           </div>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+
+          {creationMode === 'upload' ? (
+            <div className="flex flex-col h-full">
+              <label className="text-[11px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold mb-1.5 block">
+                Extracted Content
+              </label>
+              <textarea
+                placeholder="Content will appear here after parsing..."
+                value={content}
+                onChange={e => setContent(e.target.value)}
+                className="w-full flex-1 min-h-[200px] bg-[var(--surface-2)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] resize-none outline-none focus:border-primary/50 transition-colors"
+              />
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center min-h-[160px] bg-[var(--surface-2)]/60 border border-dashed border-[var(--border-strong)] rounded-xl p-6 text-center">
+              <div className="w-10 h-10 rounded-xl bg-primary/12 border border-primary/25 flex items-center justify-center text-primary mb-2.5">
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-1">Ready for Deep Work</h3>
+              <p className="text-xs text-[var(--text-muted)] max-w-sm">
+                Create an empty note and enter the rich text workspace immediately.
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3">
+          <span className="text-xs text-[var(--text-muted)] tabular-nums">
+            {content.length > 0 ? `${content.length} characters` : 'No content yet'}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={isSubmitting || !title.trim() || isExtracting}
+              className="flex items-center gap-2 px-5 py-2 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-semibold transition-colors disabled:opacity-50"
+            >
+              {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+              {isSubmitting ? 'Saving...' : creationMode === 'manual' ? 'Create & Open Workspace' : 'Save Document'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </SpringModal>
   );
 };

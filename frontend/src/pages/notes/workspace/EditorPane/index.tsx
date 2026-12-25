@@ -7,8 +7,10 @@ import { NoteType } from '../../types';
 import { MermaidViewer } from './MermaidViewer';
 import { SlideCarousel } from './SlideCarousel';
 import { FlashcardsTab } from './FlashcardsTab';
+import { EmptyState } from '../../../../components/base/EmptyState';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
+
 interface EditorPaneProps {
   note: NoteType;
   isEditing: boolean;
@@ -21,7 +23,7 @@ interface EditorPaneProps {
   handleSave: () => void;
   copied: boolean;
   handleCopy: () => void;
-  activeTab: 'notes'|'study_guide'|'mind_map'|'slides'|'report'|'audio'|'summary'|'flashcards';
+  activeTab: 'notes' | 'study_guide' | 'mind_map' | 'slides' | 'report' | 'audio' | 'summary' | 'flashcards';
   setActiveTab: (t: any) => void;
   studioData: any;
   hasFlashcards?: boolean;
@@ -97,13 +99,11 @@ export const EditorPane = ({
     if (isPlaying) {
       window.speechSynthesis.cancel();
       setIsPlaying(false);
-    } else {
-      if (studioData?.audio) {
-        const utterance = new SpeechSynthesisUtterance(studioData.audio);
-        utterance.onend = () => setIsPlaying(false);
-        window.speechSynthesis.speak(utterance);
-        setIsPlaying(true);
-      }
+    } else if (studioData?.audio) {
+      const utterance = new SpeechSynthesisUtterance(studioData.audio);
+      utterance.onend = () => setIsPlaying(false);
+      window.speechSynthesis.speak(utterance);
+      setIsPlaying(true);
     }
   };
 
@@ -124,12 +124,8 @@ export const EditorPane = ({
     if (note.fileUrl) {
       if (note.fileUrl.startsWith('blob:')) {
         fetch(note.fileUrl)
-          .then((res) => {
-            setIsUrlAccessible(res.ok);
-          })
-          .catch(() => {
-            setIsUrlAccessible(false);
-          });
+          .then((res) => setIsUrlAccessible(res.ok))
+          .catch(() => setIsUrlAccessible(false));
       } else {
         setIsUrlAccessible(true);
       }
@@ -156,160 +152,197 @@ export const EditorPane = ({
   };
 
   return (
-    <div ref={containerRef} className="flex-1 flex flex-col min-w-0 bg-[#0d0f14] relative">
+    <div ref={containerRef} className="flex-1 flex flex-col min-w-0 bg-[var(--surface-0)] relative">
       {isViewableUrl && (
         <>
-          <div 
-            className="border-b border-white/10 relative group shrink-0"
-            style={{ height: `${pdfHeight}%` }}
-          >
+          <div className="border-b border-[var(--border-subtle)] relative group shrink-0" style={{ height: `${pdfHeight}%` }}>
             {isUrlAccessible ? (
               <>
-                <iframe 
-                  src={`${note.fileUrl}#toolbar=0`} 
-                  className={`w-full h-full bg-white ${isDraggingState ? 'pointer-events-none' : ''}`} 
+                <iframe
+                  src={`${note.fileUrl}#toolbar=0`}
+                  className={`w-full h-full bg-white ${isDraggingState ? 'pointer-events-none' : ''}`}
                   title="PDF Viewer"
                 />
-                <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <a href={note.fileUrl || undefined} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 bg-black/60 backdrop-blur-md rounded-lg text-xs font-semibold text-white hover:bg-black/80 transition-colors border border-white/10">
+                <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <a
+                    href={note.fileUrl || undefined}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 bg-[var(--surface-1)] border border-[var(--border-strong)] rounded-lg text-xs font-semibold text-[var(--text-primary)] shadow-md hover:bg-[var(--surface-2)] transition-colors"
+                  >
                     Open Original
                   </a>
                 </div>
               </>
             ) : (
-              <div className="w-full h-full bg-[#0d0f14] flex flex-col items-center justify-center p-6 text-center">
-                <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mb-3">
-                  <FileText className="w-6 h-6 text-amber-400" />
-                </div>
-                <h4 className="text-sm font-bold text-white mb-1.5">Source Document Unavailable</h4>
-                <p className="text-[11px] text-slate-400 max-w-sm leading-normal">
-                  This document was uploaded as a temporary file in a previous browser session. The original file is no longer in memory, but your extracted text, notes, and study tools are fully active below.
-                </p>
+              <div className="w-full h-full bg-[var(--surface-1)] flex items-center justify-center p-6">
+                <EmptyState
+                  icon={<FileText className="w-5 h-5" />}
+                  title="Source document unavailable"
+                  description="This temporary file is no longer in browser memory, but your extracted notes and study tools remain fully active below."
+                />
               </div>
             )}
           </div>
-          <div 
+          <div
             onMouseDown={startDrag}
-            className="h-1.5 bg-white/[0.02] hover:bg-primary/50 cursor-ns-resize shrink-0 transition-colors z-10 flex items-center justify-center group"
+            className="h-1.5 bg-[var(--surface-2)] hover:bg-primary/40 cursor-ns-resize shrink-0 transition-colors z-10 flex items-center justify-center group"
           >
-            <div className="w-8 h-0.5 bg-white/20 group-hover:bg-primary rounded-full transition-colors" />
+            <div className="w-10 h-0.5 bg-[var(--border-strong)] group-hover:bg-primary rounded-full transition-colors" />
           </div>
         </>
       )}
 
       <div className={`flex-1 flex flex-col min-h-0 ${!isViewableUrl ? 'h-full' : ''}`}>
-        <div className="flex items-center justify-between px-3 sm:px-6 py-1.5 sm:py-2 border-b border-white/5 bg-[#171920]">
-          <div className="flex gap-2 sm:gap-4 overflow-x-auto no-scrollbar flex-1 min-w-0">
+        {/* Tabs + Actions Bar */}
+        <div className="flex items-center justify-between px-3 sm:px-5 py-1 border-b border-[var(--border-subtle)] bg-[var(--surface-1)] shrink-0">
+          <div className="flex gap-3 sm:gap-5 overflow-x-auto scrollbar-none flex-1 min-w-0">
             {tabs.map(tab => (
               <button
+                type="button"
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`py-1.5 sm:py-2 text-xs sm:text-sm font-semibold transition-colors border-b-2 whitespace-nowrap ${activeTab === tab.id ? 'border-primary text-primary' : 'border-transparent text-slate-400 hover:text-slate-200'}`}
+                className={`py-2.5 text-xs sm:text-sm font-medium transition-colors border-b-2 whitespace-nowrap ${
+                  activeTab === tab.id
+                    ? 'border-primary text-primary font-semibold'
+                    : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
               >
                 {tab.label}
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-2 sm:ml-4">
+
+          <div className="flex items-center gap-1.5 shrink-0 ml-3">
             {activeTab === 'notes' && !isEditing ? (
-              <button onClick={() => setIsEditing(true)} className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] sm:text-xs font-medium transition-colors">
-                <Edit3 className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> <span className="hidden sm:inline">Edit Mode</span><span className="sm:hidden">Edit</span>
+              <button
+                type="button"
+                onClick={() => setIsEditing(true)}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--surface-2)] hover:border-[var(--border-strong)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] transition-colors"
+              >
+                <Edit3 className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Edit Mode</span><span className="sm:hidden">Edit</span>
               </button>
             ) : activeTab === 'notes' && isEditing ? (
               isCommunityNote ? (
                 <>
-                  <button onClick={handleSaveToMyNotes} disabled={isSavingToMyNotes || isSaving} className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 text-[11px] sm:text-xs font-medium transition-colors">
-                    {isSavingToMyNotes ? <Loader2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 animate-spin" /> : <Save className="w-3 h-3 sm:w-3.5 sm:h-3.5" />} <span className="hidden sm:inline">Save to My Notes</span><span className="sm:hidden">Save Copy</span>
+                  <button
+                    type="button"
+                    onClick={handleSaveToMyNotes}
+                    disabled={isSavingToMyNotes || isSaving}
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-primary/12 text-primary border border-primary/25 hover:bg-primary/20 text-xs font-semibold transition-colors"
+                  >
+                    {isSavingToMyNotes ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                    <span className="hidden sm:inline">Save Copy</span>
                   </button>
                   {canUpdateCommunityNote && (
-                    <button onClick={handleSave} disabled={isSaving || isSavingToMyNotes} className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 text-[11px] sm:text-xs font-medium transition-colors">
-                      {isSaving ? <Loader2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 animate-spin" /> : <Save className="w-3 h-3 sm:w-3.5 sm:h-3.5" />} <span className="hidden sm:inline">Update in Community</span><span className="sm:hidden">Update</span>
+                    <button
+                      type="button"
+                      onClick={handleSave}
+                      disabled={isSaving || isSavingToMyNotes}
+                      className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 hover:bg-emerald-500/25 text-xs font-semibold transition-colors"
+                    >
+                      {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                      <span className="hidden sm:inline">Update</span>
                     </button>
                   )}
                 </>
               ) : (
-                <button onClick={handleSave} disabled={isSaving} className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 text-[11px] sm:text-xs font-medium transition-colors">
-                  {isSaving ? <Loader2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 animate-spin" /> : <Save className="w-3 h-3 sm:w-3.5 sm:h-3.5" />} Save
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={isSaving}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 hover:bg-emerald-500/25 text-xs font-semibold transition-colors"
+                >
+                  {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />} Save
                 </button>
               )
             ) : null}
-            <button onClick={handleCopy} className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors">
-              {copied ? <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
+            <button
+              type="button"
+              onClick={handleCopy}
+              aria-label="Copy content"
+              className="p-1.5 rounded-lg bg-[var(--surface-2)] hover:border-[var(--border-strong)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+            >
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
           </div>
         </div>
-        
-        <div className="flex-1 overflow-y-auto p-3 sm:p-6 lg:p-8 space-y-4 sm:space-y-6">
-          {activeTab === 'notes' && (
-            <>
-              {isEditing ? (
-                <div className="bg-[#171920] rounded-xl overflow-hidden border border-white/10 [&_.ql-toolbar]:border-none [&_.ql-toolbar]:border-b [&_.ql-toolbar]:border-white/10 [&_.ql-toolbar]:bg-white/5 [&_.ql-container]:border-none [&_.ql-editor]:min-h-[300px] [&_.ql-editor]:text-slate-300 [&_.ql-editor]:font-poppins [&_.ql-editor]:text-sm [&_.ql-editor]:leading-relaxed [&_.ql-editor.ql-blank::before]:text-slate-500 [&_.ql-picker]:text-slate-300 [&_.ql-stroke]:stroke-slate-300 [&_.ql-fill]:fill-slate-300 [&_.ql-picker-options]:bg-[#1c1f26] [&_.ql-picker-options]:border-white/10 [&_.ql-picker-item:hover]:text-white [&_button:hover_.ql-stroke]:stroke-white [&_button:hover_.ql-fill]:fill-white">
-                  <ReactQuill 
-                    theme="snow"
-                    value={editContent}
-                    onChange={setEditContent}
-                    modules={{
-                      toolbar: [
-                        [{ 'font': [] }],
-                        [{ 'header': [1, 2, 3, false] }],
-                        ['bold', 'italic', 'underline', 'strike'],
-                        [{ 'color': [] }, { 'background': [] }],
-                        [{ 'list': 'ordered'}, { 'list': 'bullet' }, { 'list': 'check' }],
-                        ['clean']
-                      ]
-                    }}
-                    placeholder="Start taking notes..."
-                  />
-                </div>
-              ) : (
-                <div className="prose prose-invert max-w-none">
-                  {dbContent ? (
-                    <div 
-                      className="text-sm text-slate-300 font-poppins leading-relaxed whitespace-pre-wrap [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4 [&_.ql-font-serif]:font-serif [&_.ql-font-monospace]:font-mono"
-                      dangerouslySetInnerHTML={{ __html: dbContent }}
-                    />
-                  ) : (
-                    <div className="flex flex-col items-center justify-center h-40 text-slate-500 italic space-y-3">
-                      <FileText className="w-8 h-8 opacity-20" />
-                      <p>No notes written yet. Click edit mode to start.</p>
-                    </div>
-                  )}
-                </div>
-              )}
 
-            </>
+        {/* Scrollable Content */}
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6 lg:p-8 space-y-5">
+          {activeTab === 'notes' && (
+            isEditing ? (
+              <div className="bg-[var(--surface-1)] rounded-xl overflow-hidden border border-[var(--border-subtle)] [&_.ql-toolbar]:border-none [&_.ql-toolbar]:border-b [&_.ql-toolbar]:border-[var(--border-subtle)] [&_.ql-toolbar]:bg-[var(--surface-2)] [&_.ql-container]:border-none [&_.ql-editor]:min-h-[320px] [&_.ql-editor]:text-[var(--text-primary)] [&_.ql-editor]:text-sm [&_.ql-editor]:leading-relaxed [&_.ql-editor.ql-blank::before]:text-[var(--text-muted)] [&_.ql-picker]:text-[var(--text-secondary)] [&_.ql-stroke]:stroke-[var(--text-secondary)] [&_.ql-fill]:fill-[var(--text-secondary)] [&_.ql-picker-options]:bg-[var(--surface-1)] [&_.ql-picker-options]:border-[var(--border-strong)]">
+                <ReactQuill
+                  theme="snow"
+                  value={editContent}
+                  onChange={setEditContent}
+                  modules={{
+                    toolbar: [
+                      [{ font: [] }],
+                      [{ header: [1, 2, 3, false] }],
+                      ['bold', 'italic', 'underline', 'strike'],
+                      [{ color: [] }, { background: [] }],
+                      [{ list: 'ordered' }, { list: 'bullet' }, { list: 'check' }],
+                      ['clean']
+                    ]
+                  }}
+                  placeholder="Start taking notes..."
+                />
+              </div>
+            ) : (
+              <div className="prose dark:prose-invert max-w-none">
+                {dbContent ? (
+                  <div
+                    className="text-sm text-[var(--text-secondary)] leading-relaxed whitespace-pre-wrap [&_ul]:list-disc [&_ol]:list-decimal [&_li]:ml-4 [&_.ql-font-serif]:font-serif [&_.ql-font-monospace]:font-mono"
+                    dangerouslySetInnerHTML={{ __html: dbContent }}
+                  />
+                ) : (
+                  <EmptyState
+                    icon={<FileText className="w-5 h-5" />}
+                    title="No notes written yet"
+                    description="Switch to Edit Mode to start writing or formatting this note."
+                  />
+                )}
+              </div>
+            )
           )}
 
           {activeTab === 'summary' && (
             aiSummary ? (
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-purple-500/10 border border-purple-500/20 rounded-2xl p-6 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/20 blur-3xl rounded-full -translate-y-1/2 translate-x-1/2 pointer-events-none" />
-                <div className="flex items-center gap-2 mb-4">
-                  <Sparkles className="w-5 h-5 text-purple-400" />
-                  <h4 className="text-base font-semibold text-purple-100 font-outfit">AI Summary</h4>
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="bg-[var(--surface-1)] border border-primary/25 rounded-2xl p-6"
+              >
+                <div className="flex items-center gap-2 mb-3">
+                  <Sparkles className="w-4 h-4 text-primary" />
+                  <h4 className="text-sm font-semibold text-[var(--text-primary)]">AI Summary</h4>
                 </div>
-                <div className="text-sm text-purple-200/90 font-poppins leading-relaxed whitespace-pre-wrap relative z-10 prose prose-invert prose-p:text-purple-200/90 prose-li:text-purple-200/90 max-w-none">
+                <div className="text-sm text-[var(--text-secondary)] leading-relaxed prose dark:prose-invert max-w-none">
                   <ReactMarkdown>{aiSummary}</ReactMarkdown>
                 </div>
               </motion.div>
             ) : (
-              <div className="flex flex-col items-center justify-center h-full text-slate-500 min-h-[300px] space-y-4">
-                <Sparkles className="w-12 h-12 opacity-20" />
-                <p>Summary not generated yet. Use the Studio to generate it.</p>
-              </div>
+              <EmptyState
+                icon={<Sparkles className="w-5 h-5" />}
+                title="Summary not generated yet"
+                description="Use the Studio panel to generate a concise AI summary for this note."
+              />
             )
           )}
 
           {activeTab === 'study_guide' && (
             studioData?.study_guide ? (
-              <div className="prose prose-invert max-w-none text-sm font-poppins text-slate-300">
+              <div className="prose dark:prose-invert max-w-none text-sm text-[var(--text-secondary)]">
                 <ReactMarkdown components={renderers}>{studioData.study_guide}</ReactMarkdown>
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center h-full text-slate-500 min-h-[300px] space-y-4">
-                <Sparkles className="w-12 h-12 opacity-20" />
-                <p>Study Guide not generated yet. Use the Studio to generate it.</p>
-              </div>
+              <EmptyState
+                icon={<Sparkles className="w-5 h-5" />}
+                title="Study guide not generated yet"
+                description="Click Study Guide in the Studio panel to build one from your note."
+              />
             )
           )}
 
@@ -317,10 +350,11 @@ export const EditorPane = ({
             hasFlashcards ? (
               <FlashcardsTab noteId={note.id} />
             ) : (
-              <div className="flex flex-col items-center justify-center h-full text-slate-500 min-h-[300px] space-y-4">
-                <Sparkles className="w-12 h-12 opacity-20" />
-                <p>Flashcards not generated yet. Use the Studio to generate them.</p>
-              </div>
+              <EmptyState
+                icon={<Sparkles className="w-5 h-5" />}
+                title="Flashcards not generated yet"
+                description="Click Create Flashcards in the Studio panel to build a study deck."
+              />
             )
           )}
 
@@ -328,23 +362,25 @@ export const EditorPane = ({
             studioData?.slides ? (
               <SlideCarousel slidesText={studioData.slides} renderers={renderers} />
             ) : (
-              <div className="flex flex-col items-center justify-center h-full text-slate-500 min-h-[300px] space-y-4">
-                <Sparkles className="w-12 h-12 opacity-20" />
-                <p>Slides not generated yet. Use the Studio to generate them.</p>
-              </div>
+              <EmptyState
+                icon={<Sparkles className="w-5 h-5" />}
+                title="Slides not generated yet"
+                description="Generate a structured slide deck from the Studio panel."
+              />
             )
           )}
 
           {activeTab === 'report' && (
             studioData?.report ? (
-              <div className="prose prose-invert max-w-none text-sm font-poppins text-slate-300">
+              <div className="prose dark:prose-invert max-w-none text-sm text-[var(--text-secondary)]">
                 <ReactMarkdown components={renderers}>{studioData.report}</ReactMarkdown>
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center h-full text-slate-500 min-h-[300px] space-y-4">
-                <Sparkles className="w-12 h-12 opacity-20" />
-                <p>Report not generated yet. Use the Studio to generate it.</p>
-              </div>
+              <EmptyState
+                icon={<Sparkles className="w-5 h-5" />}
+                title="Report not generated yet"
+                description="Use the Studio panel to create a structured analysis report."
+              />
             )
           )}
 
@@ -352,41 +388,46 @@ export const EditorPane = ({
             studioData?.mind_map ? (
               <MermaidViewer code={studioData.mind_map} />
             ) : (
-              <div className="flex flex-col items-center justify-center h-full text-slate-500 min-h-[300px] space-y-4">
-                <Sparkles className="w-12 h-12 opacity-20" />
-                <p>Mind Map not generated yet. Use the Studio to generate it.</p>
-              </div>
+              <EmptyState
+                icon={<Sparkles className="w-5 h-5" />}
+                title="Mind map not generated yet"
+                description="Use the Studio panel to visualize concepts as an interactive diagram."
+              />
             )
           )}
 
           {activeTab === 'audio' && (
             studioData?.audio ? (
-              <div className="space-y-6 max-w-3xl mx-auto">
-                <div className="bg-blue-500/10 border border-blue-500/20 rounded-2xl p-6 flex flex-col items-center justify-center space-y-4">
-                  <button 
+              <div className="space-y-5 max-w-3xl mx-auto">
+                <div className="bg-[var(--surface-1)] border border-[var(--border-subtle)] rounded-2xl p-6 flex flex-col items-center justify-center space-y-3">
+                  <button
+                    type="button"
                     onClick={toggleAudio}
-                    className="w-16 h-16 rounded-full bg-blue-500 hover:bg-blue-600 transition-colors flex items-center justify-center text-white shadow-xl shadow-blue-500/20"
+                    aria-label={isPlaying ? 'Stop audio' : 'Play audio'}
+                    className="w-14 h-14 rounded-full bg-primary hover:bg-primary/90 transition-colors flex items-center justify-center text-white shadow-md"
                   >
-                    {isPlaying ? <Square className="w-6 h-6" fill="currentColor" /> : <Play className="w-8 h-8 ml-1" fill="currentColor" />}
+                    {isPlaying ? <Square className="w-5 h-5" fill="currentColor" /> : <Play className="w-6 h-6 ml-0.5" fill="currentColor" />}
                   </button>
                   <div className="text-center">
-                    <h4 className="font-semibold text-blue-100">Audio Overview</h4>
-                    <p className="text-xs text-blue-200/70">{isPlaying ? 'Playing...' : 'Click to listen via browser TTS'}</p>
+                    <h4 className="font-semibold text-sm text-[var(--text-primary)]">Audio Overview</h4>
+                    <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                      {isPlaying ? 'Playing via browser speech synthesis...' : 'Click to listen via browser TTS'}
+                    </p>
                   </div>
                 </div>
-                <div className="prose prose-invert max-w-none text-sm font-poppins text-slate-400 bg-white/5 p-6 rounded-2xl border border-white/5">
-                  <h4 className="text-white mb-4">Dialogue Script</h4>
+                <div className="prose dark:prose-invert max-w-none text-sm text-[var(--text-secondary)] bg-[var(--surface-1)] p-6 rounded-2xl border border-[var(--border-subtle)]">
+                  <h4 className="text-[var(--text-primary)] mb-3">Dialogue Script</h4>
                   <div className="whitespace-pre-wrap">{studioData.audio}</div>
                 </div>
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center h-full text-slate-500 min-h-[300px] space-y-4">
-                <Sparkles className="w-12 h-12 opacity-20" />
-                <p>Audio Overview not generated yet. Use the Studio to generate it.</p>
-              </div>
+              <EmptyState
+                icon={<Sparkles className="w-5 h-5" />}
+                title="Audio overview not generated yet"
+                description="Click Audio Overview in the Studio panel to create a spoken summary."
+              />
             )
           )}
-
         </div>
       </div>
     </div>

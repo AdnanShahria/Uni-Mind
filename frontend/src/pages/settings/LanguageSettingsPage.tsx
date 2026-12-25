@@ -23,10 +23,24 @@ const LANGUAGES = [
 ];
 
 const TIMEZONES = [
-  'UTC', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles',
-  'Europe/London', 'Europe/Paris', 'Europe/Berlin', 'Europe/Moscow',
-  'Asia/Dubai', 'Asia/Kolkata', 'Asia/Dhaka', 'Asia/Bangkok', 'Asia/Shanghai',
-  'Asia/Tokyo', 'Asia/Seoul', 'Australia/Sydney', 'Pacific/Auckland',
+  'UTC',
+  'America/New_York',
+  'America/Chicago',
+  'America/Denver',
+  'America/Los_Angeles',
+  'Europe/London',
+  'Europe/Paris',
+  'Europe/Berlin',
+  'Europe/Moscow',
+  'Asia/Dubai',
+  'Asia/Kolkata',
+  'Asia/Dhaka',
+  'Asia/Bangkok',
+  'Asia/Shanghai',
+  'Asia/Tokyo',
+  'Asia/Seoul',
+  'Australia/Sydney',
+  'Pacific/Auckland',
 ];
 
 const DATE_FORMATS = [
@@ -54,7 +68,9 @@ export const LanguageSettingsPage = () => {
 
   useEffect(() => {
     const fetch = async () => {
-      const { data: { user } } = await turso.auth.getUser();
+      const {
+        data: { user },
+      } = await turso.auth.getUser();
       if (user) {
         setUserId(user.id);
         const { data } = await turso
@@ -85,116 +101,173 @@ export const LanguageSettingsPage = () => {
     setTimeout(() => setShowSaved(false), 2500);
   };
 
-  const currentLang = LANGUAGES.find(l => l.code === language);
+  const currentLang = LANGUAGES.find((l) => l.code === language);
 
   return (
-    <SettingsPageLayout 
-      title="Language & Region" 
-      icon={<Globe className="w-6 h-6 text-teal-400" />}
+    <SettingsPageLayout
+      title="Language & Region"
+      icon={<Globe className="w-5 h-5 text-teal-500" />}
       headerAction={
-        <button onClick={handleSave} disabled={saving}
-          className="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-sm font-semibold font-poppins transition-all disabled:opacity-50 flex items-center gap-2 shadow-[0_0_15px_rgba(20,184,166,0.2)]">
-          {saving ? <span className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-          {saving ? 'Saving...' : 'Save Language Settings'}
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={saving}
+          className="px-4 py-2 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-semibold font-poppins transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
+        >
+          {saving ? (
+            <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+          ) : (
+            <CheckCircle className="w-3.5 h-3.5" />
+          )}
+          {saving ? 'Saving...' : 'Save Settings'}
         </button>
       }
     >
       <div className="flex flex-col lg:flex-row gap-6 items-start w-full">
-        {/* Left Column */}
         <div className="flex-1 w-full flex flex-col gap-6">
-          {/* Language */}
-          <div className="glass-card border border-white/[0.08] rounded-2xl p-6 bg-slate-900/30">
-            <h3 className="text-base font-bold text-white font-outfit mb-1">Display Language</h3>
-            <p className="text-xs text-slate-400 font-poppins mb-4">Choose the language for UniMind's interface</p>
-            {/* Current Language Badge */}
+          <div className="rounded-2xl bg-[var(--surface-1)] border border-[var(--border-subtle)] p-6">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)] font-outfit mb-1">
+              Display Language
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] font-poppins mb-4">
+              Choose the language for UniMind&apos;s interface
+            </p>
             {currentLang && (
-              <div className="mb-4 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-500/10 border border-teal-500/20 w-fit">
-                <span className="text-xl">{currentLang.flag}</span>
-                <span className="text-sm font-semibold text-teal-300 font-poppins">{currentLang.name}</span>
+              <div className="mb-4 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-primary/10 border border-primary/25">
+                <span className="text-lg">{currentLang.flag}</span>
+                <span className="text-xs font-semibold text-primary">{currentLang.name}</span>
               </div>
             )}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1">
-              {LANGUAGES.map(lang => (
-                <button key={lang.code} onClick={() => setLanguage(lang.code)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all border ${
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1 custom-scrollbar">
+              {LANGUAGES.map((lang) => (
+                <button
+                  key={lang.code}
+                  type="button"
+                  onClick={() => setLanguage(lang.code)}
+                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left transition-colors border ${
                     language === lang.code
-                      ? 'bg-teal-500/10 border-teal-500/30 text-teal-300'
-                      : 'border-white/[0.04] text-slate-400 hover:bg-white/[0.03] hover:border-white/10 hover:text-slate-200'
-                  }`}>
-                  <span className="text-lg">{lang.flag}</span>
-                  <span className="text-xs font-poppins font-medium">{lang.name}</span>
-                  {language === lang.code && <CheckCircle className="w-3.5 h-3.5 ml-auto" />}
+                      ? 'bg-primary/10 border-primary/40 text-primary'
+                      : 'bg-[var(--surface-2)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <span className="text-base">{lang.flag}</span>
+                  <span className="text-xs font-medium truncate">{lang.name}</span>
+                  {language === lang.code && <CheckCircle className="w-3.5 h-3.5 ml-auto shrink-0" />}
                 </button>
               ))}
             </div>
           </div>
 
-          {/* First Day of Week */}
-          <div className="glass-card border border-white/[0.08] rounded-2xl p-6 bg-slate-900/30">
-            <h3 className="text-base font-bold text-white font-outfit mb-1">First Day of Week</h3>
-            <p className="text-xs text-slate-400 font-poppins mb-4">Choose which day your calendar starts on</p>
-            <div className="flex gap-3">
-              {['Sunday', 'Monday', 'Saturday'].map(day => (
-                <button key={day} onClick={() => setFirstDayOfWeek(day)}
-                  className={`flex-1 py-3 px-3 rounded-xl border-2 text-center transition-all ${
+          <div className="rounded-2xl bg-[var(--surface-1)] border border-[var(--border-subtle)] p-6">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)] font-outfit mb-1">
+              First Day of Week
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] font-poppins mb-4">
+              Choose which day your planner calendar starts on
+            </p>
+            <div className="flex gap-2.5">
+              {['Sunday', 'Monday', 'Saturday'].map((day) => (
+                <button
+                  key={day}
+                  type="button"
+                  onClick={() => setFirstDayOfWeek(day)}
+                  className={`flex-1 py-2.5 px-3 rounded-xl border text-center text-xs font-semibold transition-colors ${
                     firstDayOfWeek === day
-                      ? 'border-teal-500 bg-teal-500/10'
-                      : 'border-white/[0.06] hover:border-white/20'
-                  }`}>
-                  <p className="text-xs font-semibold text-white font-poppins">{day}</p>
+                      ? 'border-primary bg-primary/12 text-primary'
+                      : 'border-[var(--border-subtle)] bg-[var(--surface-2)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                  }`}
+                >
+                  {day}
                 </button>
               ))}
             </div>
           </div>
         </div>
 
-        {/* Right Column */}
         <div className="flex-1 w-full flex flex-col gap-6">
-          {/* Timezone */}
-          <div className="glass-card border border-white/[0.08] rounded-2xl p-6 bg-slate-900/30">
-            <h3 className="text-base font-bold text-white font-outfit mb-1">Timezone</h3>
-            <p className="text-xs text-slate-400 font-poppins mb-4">Used for scheduling and activity timestamps</p>
-            <select value={timezone} onChange={e => setTimezone(e.target.value)}
-              className="w-full bg-white/[0.03] border border-white/[0.06] rounded-xl px-4 py-3 text-sm text-white font-poppins outline-none focus:border-teal-500/40 appearance-none cursor-pointer">
-              {TIMEZONES.map(tz => (
-                <option key={tz} value={tz} className="bg-slate-900">{tz}</option>
+          <div className="rounded-2xl bg-[var(--surface-1)] border border-[var(--border-subtle)] p-6">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)] font-outfit mb-1">
+              Timezone
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] font-poppins mb-4">
+              Used for scheduling and activity timestamps
+            </p>
+            <select
+              value={timezone}
+              onChange={(e) => setTimezone(e.target.value)}
+              className="w-full bg-[var(--surface-2)] border border-[var(--border-subtle)] focus:border-primary/50 rounded-xl px-4 py-2.5 text-sm text-[var(--text-primary)] outline-none cursor-pointer"
+            >
+              {TIMEZONES.map((tz) => (
+                <option key={tz} value={tz}>
+                  {tz}
+                </option>
               ))}
             </select>
           </div>
 
-          {/* Date Format */}
-          <div className="glass-card border border-white/[0.08] rounded-2xl p-6 bg-slate-900/30">
-            <h3 className="text-base font-bold text-white font-outfit mb-1">Date Format</h3>
-            <p className="text-xs text-slate-400 font-poppins mb-4">How dates are displayed throughout the app</p>
-            <div className="grid grid-cols-2 gap-3">
-              {DATE_FORMATS.map(f => (
-                <button key={f.id} onClick={() => setDateFormat(f.id)}
-                  className={`py-3 px-4 rounded-xl border-2 text-left transition-all ${
+          <div className="rounded-2xl bg-[var(--surface-1)] border border-[var(--border-subtle)] p-6">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)] font-outfit mb-1">
+              Date Format
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] font-poppins mb-4">
+              How dates are displayed throughout the app
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              {DATE_FORMATS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setDateFormat(f.id)}
+                  className={`py-3 px-3.5 rounded-xl border text-left transition-colors ${
                     dateFormat === f.id
-                      ? 'border-teal-500 bg-teal-500/10'
-                      : 'border-white/[0.06] hover:border-white/20'
-                  }`}>
-                  <p className="text-xs font-semibold text-white font-poppins">{f.label}</p>
-                  <p className="text-[10px] text-slate-400 font-poppins mt-0.5">e.g. {f.example}</p>
+                      ? 'border-primary bg-primary/12'
+                      : 'border-[var(--border-subtle)] bg-[var(--surface-2)] hover:border-[var(--border-strong)]'
+                  }`}
+                >
+                  <p
+                    className={`text-xs font-semibold ${
+                      dateFormat === f.id ? 'text-primary' : 'text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {f.label}
+                  </p>
+                  <p className="text-[11px] text-[var(--text-muted)] mt-0.5 tabular-nums">
+                    e.g. {f.example}
+                  </p>
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Number Format */}
-          <div className="glass-card border border-white/[0.08] rounded-2xl p-6 bg-slate-900/30">
-            <h3 className="text-base font-bold text-white font-outfit mb-1">Number Format</h3>
-            <p className="text-xs text-slate-400 font-poppins mb-4">How numbers and decimals are displayed</p>
-            <div className="flex gap-3">
-              {NUMBER_FORMATS.map(f => (
-                <button key={f.id} onClick={() => setNumberFormat(f.id)}
-                  className={`flex-1 py-3 px-3 rounded-xl border-2 text-center transition-all ${
+          <div className="rounded-2xl bg-[var(--surface-1)] border border-[var(--border-subtle)] p-6">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)] font-outfit mb-1">
+              Number Format
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] font-poppins mb-4">
+              How numbers and decimals are displayed
+            </p>
+            <div className="flex gap-2.5">
+              {NUMBER_FORMATS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setNumberFormat(f.id)}
+                  className={`flex-1 py-3 px-3 rounded-xl border text-center transition-colors ${
                     numberFormat === f.id
-                      ? 'border-teal-500 bg-teal-500/10'
-                      : 'border-white/[0.06] hover:border-white/20'
-                  }`}>
-                  <p className="text-xs font-semibold text-white font-poppins">{f.label}</p>
-                  <p className="text-[10px] text-teal-400 font-poppins mt-0.5 font-mono">{f.example}</p>
+                      ? 'border-primary bg-primary/12'
+                      : 'border-[var(--border-subtle)] bg-[var(--surface-2)] hover:border-[var(--border-strong)]'
+                  }`}
+                >
+                  <p
+                    className={`text-xs font-semibold ${
+                      numberFormat === f.id ? 'text-primary' : 'text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {f.label}
+                  </p>
+                  <p className="text-[11px] text-[var(--text-muted)] mt-0.5 font-mono tabular-nums">
+                    {f.example}
+                  </p>
                 </button>
               ))}
             </div>
@@ -204,8 +277,12 @@ export const LanguageSettingsPage = () => {
 
       <AnimatePresence>
         {showSaved && (
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
-            className="fixed bottom-8 right-8 z-50 bg-emerald-500/10 text-emerald-400 px-5 py-3 rounded-xl text-sm font-semibold font-poppins flex items-center gap-2 border border-emerald-500/20 shadow-lg">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="fixed bottom-8 right-8 z-50 bg-[var(--surface-1)] text-emerald-600 dark:text-emerald-400 px-4 py-2.5 rounded-xl text-xs font-semibold font-poppins flex items-center gap-2 border border-emerald-500/30 shadow-lg"
+          >
             <CheckCircle className="w-4 h-4" /> Language settings saved!
           </motion.div>
         )}

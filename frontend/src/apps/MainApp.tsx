@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { Toaster } from 'react-hot-toast';
@@ -60,15 +60,57 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
       return false;
     }
   });
+  const redirectingRef = useRef(false);
 
   useEffect(() => {
-    const token = localStorage.getItem('unimind_token');
-    if (!token) {
+    const clearAndRedirect = () => {
+      if (redirectingRef.current) return;
+      redirectingRef.current = true;
+      try {
+        localStorage.removeItem('unimind_token');
+        localStorage.removeItem('unimind_user');
+      } catch {
+        // ignore storage errors
+      }
       setAuthorized(false);
       window.location.replace('/auth.html?tab=login');
-    } else {
-      setAuthorized(true);
+    };
+
+    let token: string | null = null;
+    try {
+      token = localStorage.getItem('unimind_token');
+    } catch {
+      token = null;
     }
+
+    if (!token) {
+      clearAndRedirect();
+      return;
+    }
+
+    setAuthorized(true);
+
+    const controller = new AbortController();
+    fetch('/auth/me', {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    })
+      .then((res) => {
+        if (res.status === 401) {
+          clearAndRedirect();
+        }
+      })
+      .catch(() => {
+        // Fail softly on network/transient errors so offline users aren't kicked out
+      });
+
+    const onUnauthorized = () => clearAndRedirect();
+    window.addEventListener('unimind:unauthorized', onUnauthorized);
+
+    return () => {
+      controller.abort();
+      window.removeEventListener('unimind:unauthorized', onUnauthorized);
+    };
   }, []);
 
   if (!authorized) {

@@ -5,7 +5,6 @@ import { CommunitiesHeader } from './CommunitiesHeader';
 import { CommunitiesFilter } from './CommunitiesFilter';
 import { CommunitiesGrid } from './CommunitiesGrid';
 import { CreateCommunityModal } from './CreateCommunityModal';
-
 import { toast } from 'react-hot-toast';
 
 export const CommunitiesPage = () => {
@@ -13,20 +12,19 @@ export const CommunitiesPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [filter, setFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-  
+
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
 
   const fetchCommunities = async () => {
     setIsLoading(true);
     const { data: { user } } = await turso.auth.getUser();
-    
+
     const { data } = await turso
       .from('communities')
       .select('*')
       .order('created_at', { ascending: false });
 
-    // Fetch user's memberships
     const { data: memberData } = user ? await turso
       .from('community_members')
       .select('community_id, role')
@@ -35,14 +33,14 @@ export const CommunitiesPage = () => {
     if (data) {
       setDbCommunities(data.map((c: any, i: number) => {
         const colors = [
-          { color: 'from-blue-500/20 to-cyan-500/20', border: 'border-blue-500/15', icon: '⚛️' },
-          { color: 'from-purple-500/20 to-violet-500/20', border: 'border-purple-500/15', icon: '🤖' },
-          { color: 'from-emerald-500/20 to-teal-500/20', border: 'border-emerald-500/15', icon: '💻' },
-          { color: 'from-amber-500/20 to-orange-500/20', border: 'border-amber-500/15', icon: '📐' }
+          { color: 'from-blue-500/15 to-cyan-500/10', border: 'border-blue-500/20', icon: '⚛️' },
+          { color: 'from-purple-500/15 to-violet-500/10', border: 'border-purple-500/20', icon: '🤖' },
+          { color: 'from-emerald-500/15 to-teal-500/10', border: 'border-emerald-500/20', icon: '💻' },
+          { color: 'from-amber-500/15 to-orange-500/10', border: 'border-amber-500/20', icon: '📐' }
         ];
         const style = colors[i % colors.length];
 
-        const membersCount = 1; // Fallback since dynamic backend doesn't aggregate
+        const membersCount = 1;
         const postsCount = 0;
         const myMembership = memberData?.find((m: any) => m.community_id === c.id);
 
@@ -124,11 +122,12 @@ export const CommunitiesPage = () => {
         displayCommunities={displayCommunities}
         isLoading={isLoading}
         onJoin={handleJoin}
+        onCreateCommunity={() => setIsCreateModalOpen(true)}
       />
 
-      <CreateCommunityModal 
-        isOpen={isCreateModalOpen} 
-        onClose={() => setIsCreateModalOpen(false)} 
+      <CreateCommunityModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
       />
     </motion.div>
   );

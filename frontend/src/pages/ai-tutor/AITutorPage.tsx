@@ -568,7 +568,7 @@ export const AITutorPage = () => {
   };
 
   return (
-    <div className="flex flex-1 w-full relative overflow-hidden">
+    <div className="flex flex-1 w-full relative overflow-hidden bg-[var(--surface-0)]">
       <AITutorSidebar
         conversations={conversations}
         activeConvId={activeConvId}
@@ -586,7 +586,7 @@ export const AITutorPage = () => {
         />
       )}
 
-      <div className="flex-1 flex flex-col min-w-0 z-0">
+      <div className="flex-1 flex flex-col min-w-0 z-0 bg-[var(--surface-0)]">
       <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-3 md:px-6 py-4 md:py-6 custom-scrollbar">
         <div className="max-w-4xl mx-auto space-y-6">
           <ChatMessages

@@ -13,28 +13,30 @@ interface FolderBreadcrumbsProps {
 
 export const FolderBreadcrumbs = ({ items, onNavigate }: FolderBreadcrumbsProps) => {
   return (
-    <motion.div 
-      initial={{ opacity: 0, y: -10 }}
+    <motion.div
+      initial={{ opacity: 0, y: -4 }}
       animate={{ opacity: 1, y: 0 }}
-      className="flex items-center gap-2 overflow-x-auto custom-scrollbar"
+      className="flex items-center gap-1.5 overflow-x-auto scrollbar-none"
     >
       <button
+        type="button"
         onClick={() => onNavigate(null)}
-        className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.08] transition-colors text-slate-300 hover:text-white shrink-0"
+        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--surface-1)] hover:bg-[var(--surface-2)] border border-[var(--border-subtle)] transition-colors text-[var(--text-secondary)] hover:text-[var(--text-primary)] shrink-0"
       >
-        <Home className="w-4 h-4 shrink-0" />
-        <span className="text-sm font-semibold font-poppins hidden sm:inline">Home</span>
+        <Home className="w-3.5 h-3.5 shrink-0" />
+        <span className="text-xs font-medium hidden sm:inline">Home</span>
       </button>
 
       {items.map((item, idx) => (
-        <div key={item.id} className="flex items-center gap-1 sm:gap-2 shrink-0">
-          <ChevronRight className="w-4 h-4 text-slate-600 shrink-0" />
+        <div key={item.id} className="flex items-center gap-1.5 shrink-0">
+          <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
           <button
+            type="button"
             onClick={() => onNavigate(item.id)}
-            className={`px-2 sm:px-3 py-1.5 rounded-lg border transition-colors text-sm font-semibold font-poppins ${
+            className={`px-2.5 py-1.5 rounded-lg border transition-colors text-xs font-medium ${
               idx === items.length - 1
-                ? 'bg-primary/10 border-primary/30 text-primary-glow'
-                : 'bg-white/[0.03] hover:bg-white/[0.08] border-white/[0.08] text-slate-300 hover:text-white'
+                ? 'bg-primary/12 border-primary/30 text-primary font-semibold'
+                : 'bg-[var(--surface-1)] hover:bg-[var(--surface-2)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
             {item.name}

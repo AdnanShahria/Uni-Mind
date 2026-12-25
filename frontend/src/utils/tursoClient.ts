@@ -2,6 +2,18 @@
 const API_URL = '';
 let cachedMetadata: { data: any, timestamp: number } | null = null;
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+const apiFetch = async (url: string, options?: RequestInit, hadToken = false): Promise<Response> => {
+  const res = await fetch(url, options);
+  if (
+    res.status === 401 &&
+    hadToken &&
+    !url.includes('/auth/login') &&
+    !url.includes('/auth/register')
+  ) {
+    window.dispatchEvent(new CustomEvent('unimind:unauthorized'));
+  }
+  return res;
+};
 const getStoredUser = () => {
   const token = localStorage.getItem('unimind_token');
   if (!token) return null;
@@ -231,6 +243,7 @@ export const turso: any = {
         try {
           const result: any = { data: null, error: null, count: 0 };
           const token = localStorage.getItem('unimind_token');
+          const hadToken = Boolean(token);
           const headers: any = {
             'Content-Type': 'application/json'
           };
@@ -239,7 +252,7 @@ export const turso: any = {
           }
           
           if (table === 'posts' && builder._action === 'select') {
-            const res = await fetch(`${API_URL}/api/feed`, { headers });
+            const res = await apiFetch(`${API_URL}/api/feed`, { headers }, hadToken);
             const json = await res.json().catch(() => ({}));
             if (res.ok && json.success) {
               result.data = (json.data || []).map((p: any) => ({
@@ -256,16 +269,16 @@ export const turso: any = {
 
           } else if (table === 'tasks') {
             if (builder._action === 'select') {
-              const res = await fetch(`${API_URL}/api/tasks`, { headers });
+              const res = await apiFetch(`${API_URL}/api/tasks`, { headers }, hadToken);
               const json = await res.json();
               result.data = json.data || [];
             } else if (builder._action === 'insert') {
               const payload = Array.isArray(builder._data) ? builder._data[0] : builder._data;
-              const res = await fetch(`${API_URL}/api/tasks`, {
+              const res = await apiFetch(`${API_URL}/api/tasks`, {
                 method: 'POST',
                 headers,
                 body: JSON.stringify(payload)
-              });
+              }, hadToken);
               const json = await res.json();
               result.data = json.data;
             } else if (builder._action === 'upsert' || builder._action === 'update') {
@@ -273,25 +286,25 @@ export const turso: any = {
               if (builder._eq && builder._eq.column === 'id' && !payload.id) {
                  payload.id = builder._eq.value;
               }
-              const res = await fetch(`${API_URL}/api/dynamic/tasks`, {
+              const res = await apiFetch(`${API_URL}/api/dynamic/tasks`, {
                 method: 'PUT',
                 headers,
                 body: JSON.stringify(payload)
-              });
+              }, hadToken);
               const json = await res.json();
               result.data = json.data;
             } else if (builder._action === 'delete') {
               const id = builder._eq?.value;
-              const res = await fetch(`${API_URL}/api/tasks?id=${id}`, {
+              const res = await apiFetch(`${API_URL}/api/tasks?id=${id}`, {
                 method: 'DELETE',
                 headers
-              });
+              }, hadToken);
               const json = await res.json();
               result.error = json.error ? { message: json.error } : null;
             }
           } else if (table === 'metadata_requests') {
             if (builder._action === 'select') {
-              const res = await fetch(`${API_URL}/api/metadata-requests`, { headers });
+              const res = await apiFetch(`${API_URL}/api/metadata-requests`, { headers }, hadToken);
               const json = await res.json().catch(() => ({}));
               if (!res.ok || json.error) {
                 result.error = {
@@ -309,11 +322,11 @@ export const turso: any = {
             } else if (builder._action === 'insert') {
               cachedMetadata = null; // Invalidate cache on insert
               const payload = Array.isArray(builder._data) ? builder._data[0] : builder._data;
-              const res = await fetch(`${API_URL}/api/metadata-requests`, {
+              const res = await apiFetch(`${API_URL}/api/metadata-requests`, {
                 method: 'POST',
                 headers,
                 body: JSON.stringify(payload)
-              });
+              }, hadToken);
               const json = await res.json().catch(() => ({}));
               if (!res.ok || json.error) {
                 result.error = { message: json.error || `Failed to submit metadata request (${res.status})` };
@@ -324,11 +337,11 @@ export const turso: any = {
               cachedMetadata = null; // Invalidate cache on update
               const id = builder._eq?.value;
               const payload = builder._data;
-              const res = await fetch(`${API_URL}/api/metadata-requests?id=${encodeURIComponent(id ?? '')}`, {
+              const res = await apiFetch(`${API_URL}/api/metadata-requests?id=${encodeURIComponent(id ?? '')}`, {
                 method: 'PUT',
                 headers,
                 body: JSON.stringify(payload)
-              });
+              }, hadToken);
               const json = await res.json().catch(() => ({}));
               if (!res.ok || json.error) {
                 result.error = {
@@ -349,7 +362,7 @@ export const turso: any = {
               if (cachedMetadata && (Date.now() - cachedMetadata.timestamp < CACHE_TTL)) {
                 result.data = cachedMetadata.data;
               } else {
-                const res = await fetch(`${API_URL}/api/metadata/approved`, { headers });
+                const res = await apiFetch(`${API_URL}/api/metadata/approved`, { headers }, hadToken);
                 const json = await res.json();
                 cachedMetadata = {
                   data: {
@@ -368,34 +381,34 @@ export const turso: any = {
             if (builder._action === 'select') {
               const noteId = builder._eq?.value;
               const url = noteId ? `${API_URL}/api/flashcards?note_id=${noteId}` : `${API_URL}/api/flashcards`;
-              const res = await fetch(url, { headers });
+              const res = await apiFetch(url, { headers }, hadToken);
               const json = await res.json();
               result.data = json.data || [];
             } else if (builder._action === 'insert') {
               const payload = Array.isArray(builder._data) ? builder._data : [builder._data];
-              const res = await fetch(`${API_URL}/api/flashcards`, {
+              const res = await apiFetch(`${API_URL}/api/flashcards`, {
                 method: 'POST',
                 headers,
                 body: JSON.stringify(payload)
-              });
+              }, hadToken);
               const json = await res.json();
               result.data = json.data;
             } else if (builder._action === 'update') {
               const id = builder._eq?.value;
               const payload = { id, ...builder._data };
-              const res = await fetch(`${API_URL}/api/flashcards`, {
+              const res = await apiFetch(`${API_URL}/api/flashcards`, {
                 method: 'PUT',
                 headers,
                 body: JSON.stringify(payload)
-              });
+              }, hadToken);
               const json = await res.json();
               result.data = [json.data]; // Expect array return pattern for .then data mapping
             } else if (builder._action === 'delete') {
               const id = builder._eq?.value;
-              const res = await fetch(`${API_URL}/api/flashcards?id=${id}`, {
+              const res = await apiFetch(`${API_URL}/api/flashcards?id=${id}`, {
                 method: 'DELETE',
                 headers
-              });
+              }, hadToken);
               const json = await res.json();
               result.error = json.error ? { message: json.error } : null;
             }
@@ -457,7 +470,7 @@ export const turso: any = {
                  options.body = JSON.stringify(payload);
               }
               
-              const res = await fetch(url, options);
+              const res = await apiFetch(url, options, hadToken);
               const json = await res.json().catch(() => ({}));
               if (res.ok && json.success) {
                 result.data = json.data;
@@ -491,6 +504,8 @@ export const turso: any = {
               result.data = result.data.length > 0 ? result.data[0] : null;
             }
           }
+
+          result.count = Array.isArray(result.data) ? result.data.length : (result.data ? 1 : 0);
 
           return onfulfilled(result);
         } catch (err: any) {

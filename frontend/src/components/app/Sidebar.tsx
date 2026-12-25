@@ -12,8 +12,8 @@ import {
   CalendarDays,
   FlaskConical,
   Settings,
-  ChevronLeft,
-  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
   LogOut,
   ShieldCheck,
   Trophy,
@@ -55,13 +55,49 @@ const bottomNav: NavItem[] = [
   { icon: Settings, label: 'Settings', path: '/app/settings', color: 'text-[var(--text-secondary)]' },
 ];
 
+const SIDEBAR_STORAGE_KEY = 'unimind-sidebar-collapsed';
+
 export const Sidebar = () => {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [userName, setUserName] = useState('Scholar');
   const [userInitial, setUserInitial] = useState('S');
   const [avatarUrl, setAvatarUrl] = useState('');
   const [isAdmin, setIsAdmin] = useState(false);
   const location = useLocation();
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_STORAGE_KEY, String(collapsed));
+    } catch {
+      // ignore storage errors
+    }
+  }, [collapsed]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== '[' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      setCollapsed((c) => !c);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -171,9 +207,16 @@ export const Sidebar = () => {
       className="h-[calc(100dvh-1.75rem)] flex flex-col bg-[var(--surface-1)] border border-[var(--border-subtle)] rounded-2xl select-none overflow-hidden transition-[width] duration-200 ease-out shrink-0"
     >
       {/* Brand Header */}
-      <div className="h-[60px] flex items-center justify-between px-3 border-b border-[var(--border-subtle)] shrink-0">
+      <div
+        className={`h-[60px] flex items-center border-b border-[var(--border-subtle)] shrink-0 ${
+          collapsed ? 'justify-center px-2' : 'justify-between px-3'
+        }`}
+      >
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="relative w-9 h-9 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] flex items-center justify-center overflow-hidden shrink-0">
+          <div
+            title={collapsed ? userName : undefined}
+            className="relative w-9 h-9 rounded-xl bg-[var(--surface-2)] border border-[var(--border-subtle)] flex items-center justify-center overflow-hidden shrink-0"
+          >
             {avatarUrl ? (
               <img src={avatarUrl} className="w-full h-full object-cover" alt={userName} />
             ) : (
@@ -200,15 +243,33 @@ export const Sidebar = () => {
           </AnimatePresence>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setCollapsed((c) => !c)}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)] border border-transparent hover:border-[var(--border-subtle)] transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-        </button>
+        {!collapsed && (
+          <button
+            type="button"
+            onClick={() => setCollapsed(true)}
+            aria-label="Collapse sidebar"
+            title="Collapse sidebar ([)"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)] border border-transparent hover:border-[var(--border-subtle)] transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <PanelLeftClose className="w-4 h-4" />
+          </button>
+        )}
       </div>
+
+      {/* Dedicated Expand Button when collapsed (outside scroll/clip) */}
+      {collapsed && (
+        <div className="px-2 pt-2.5 pb-1 flex justify-center shrink-0">
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            aria-label="Expand sidebar"
+            title="Expand sidebar ([)"
+            className="w-10 h-9 rounded-xl bg-[var(--surface-2)] border border-[var(--border-strong)] hover:border-primary/50 hover:text-primary text-[var(--text-secondary)] flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <PanelLeftOpen className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* Navigation Sections */}
       <nav className="flex-1 py-3 px-2.5 space-y-3 overflow-y-auto overflow-x-hidden scrollbar-none">

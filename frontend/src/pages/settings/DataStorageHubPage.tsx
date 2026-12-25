@@ -1,76 +1,36 @@
 import { motion } from 'framer-motion';
-import {
-  Database, HardDrive, Shield, ChevronRight,
-  Download, RefreshCw, Globe, Lock, Users, BarChart2
-} from 'lucide-react';
+import { Database, HardDrive, Shield, ChevronRight, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { SettingsPageLayout } from '../../components/settings/SettingsPageLayout';
+import { StatusPill } from '../../components/libraries/transitions/StatusPill';
 
 const dataGroups = [
   {
     label: 'Your Data',
-    items: [
-      {
-        path: '/app/settings/data',
-        icon: Database,
-        accentColor: 'text-indigo-400',
-        bgColor: 'bg-indigo-500/10',
-        border: 'border-indigo-500/20',
-        glow: 'from-indigo-500/15 to-violet-500/15',
-        label: 'Data Management',
-        desc: 'Export your posts, notes, and profile data — or reset your content.',
-        badges: ['Export', 'Reset Content'],
-        subIcons: [Download, RefreshCw],
-      },
-    ],
+    path: '/app/settings/data',
+    icon: Database,
+    accentColor: 'text-indigo-500',
+    title: 'Data Management',
+    desc: 'Export your posts, notes, and profile data — or reset your content.',
+    badges: ['JSON Export', 'Reset Content'],
   },
   {
     label: 'Storage',
-    items: [
-      {
-        path: '/app/settings/storage',
-        icon: HardDrive,
-        accentColor: 'text-cyan-400',
-        bgColor: 'bg-cyan-500/10',
-        border: 'border-cyan-500/20',
-        glow: 'from-cyan-500/15 to-teal-500/15',
-        label: 'Storage Usage',
-        desc: 'See what files are using space — images, documents, and notes.',
-        badges: ['2.4 GB used', '10 GB total'],
-        subIcons: [BarChart2, HardDrive],
-        extra: (
-          <div className="mt-3">
-            <div className="flex justify-between text-[10px] text-slate-500 font-poppins mb-1">
-              <span>2.4 GB used of 10 GB</span>
-              <span>24%</span>
-            </div>
-            <div className="w-full h-1.5 rounded-full bg-white/[0.06] overflow-hidden flex">
-              <div className="h-full bg-cyan-400/80 rounded-l-full" style={{ width: '15%' }} />
-              <div className="h-full bg-emerald-400/80" style={{ width: '7%' }} />
-              <div className="h-full bg-purple-400/80" style={{ width: '2%' }} />
-            </div>
-          </div>
-        ),
-      },
-    ],
+    path: '/app/settings/storage',
+    icon: HardDrive,
+    accentColor: 'text-cyan-500',
+    title: 'Storage Usage',
+    desc: 'Review what content is using space across posts, notes, and comments.',
+    badges: ['10 GB Quota', 'Cleanup'],
   },
   {
     label: 'Privacy & Visibility',
-    items: [
-      {
-        path: '/app/settings/privacy',
-        icon: Shield,
-        accentColor: 'text-emerald-400',
-        bgColor: 'bg-emerald-500/10',
-        border: 'border-emerald-500/20',
-        glow: 'from-emerald-500/15 to-green-500/15',
-        label: 'Privacy',
-        desc: 'Control who can view your profile, posts, and academic activity.',
-        badges: ['Public', 'Network', 'Private'],
-        subIcons: [Globe, Lock],
-        visibilityIcons: [Globe, Users, Lock],
-      },
-    ],
+    path: '/app/settings/privacy',
+    icon: Shield,
+    accentColor: 'text-emerald-500',
+    title: 'Privacy',
+    desc: 'Control who can view your profile, send messages, and discover you.',
+    badges: ['Public', 'Connections', 'Private'],
   },
 ];
 
@@ -78,98 +38,72 @@ export const DataStorageHubPage = () => {
   return (
     <SettingsPageLayout
       title="Data & Storage"
-      icon={<Database className="w-6 h-6 text-indigo-400" />}
+      icon={<Database className="w-5 h-5 text-indigo-500" />}
     >
       <div className="max-w-2xl space-y-4">
-        <p className="text-xs text-slate-400 font-poppins -mt-4 px-1">
+        <p className="text-xs sm:text-sm text-[var(--text-muted)] px-1">
           Manage your data, monitor storage, and control your privacy settings.
         </p>
 
-        {dataGroups.map((group, gi) => (
-          <motion.div
-            key={gi}
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: gi * 0.1 }}
-          >
-            <p className="text-[10px] uppercase tracking-[0.18em] text-slate-500 font-poppins font-bold mb-2 px-1">
-              {group.label}
-            </p>
-            {group.items.map((item, ii) => {
-              const Icon = item.icon;
-              const [Sub1, Sub2] = item.subIcons;
-              return (
-                <Link
-                  key={ii}
-                  to={item.path}
-                  className="group block rounded-2xl glass-card border border-white/[0.06] hover:border-white/[0.12] p-5 transition-all duration-200 hover:bg-white/[0.02] relative overflow-hidden"
-                >
-                  {/* Glow bg */}
-                  <div className={`absolute inset-0 bg-gradient-to-br ${item.glow} opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none`} />
+        {dataGroups.map((item, gi) => {
+          const Icon = item.icon;
+          return (
+            <motion.div
+              key={item.path}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: gi * 0.05 }}
+            >
+              <p className="text-[11px] uppercase tracking-wider text-[var(--text-muted)] font-semibold mb-2 px-1">
+                {item.label}
+              </p>
+              <Link
+                to={item.path}
+                className="group flex items-center gap-4 rounded-2xl bg-[var(--surface-1)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] p-5 transition-colors"
+              >
+                <div className="w-11 h-11 rounded-2xl bg-[var(--surface-2)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
+                  <Icon className={`w-5 h-5 ${item.accentColor}`} />
+                </div>
 
-                  <div className="relative">
-                    <div className="flex items-center gap-4">
-                      <div className={`w-12 h-12 rounded-2xl ${item.bgColor} border ${item.border} flex items-center justify-center shrink-0 shadow-lg`}>
-                        <Icon className={`w-6 h-6 ${item.accentColor}`} />
-                      </div>
-
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-0.5">
-                          <p className="text-sm font-semibold text-slate-100 font-poppins group-hover:text-white transition-colors">
-                            {item.label}
-                          </p>
-                          <div className="flex items-center gap-1 ml-1">
-                            <Sub1 className={`w-3.5 h-3.5 ${item.accentColor} opacity-40`} />
-                            <Sub2 className={`w-3.5 h-3.5 ${item.accentColor} opacity-40`} />
-                          </div>
-                        </div>
-                        <p className="text-xs text-slate-500 font-poppins leading-relaxed">{item.desc}</p>
-                        <div className="flex gap-1.5 mt-2.5 flex-wrap">
-                          {item.badges.map((b, bi) => (
-                            <span
-                              key={bi}
-                              className={`text-[10px] font-medium font-poppins px-2 py-0.5 rounded-md ${item.bgColor} ${item.accentColor} border ${item.border}`}
-                            >
-                              {b}
-                            </span>
-                          ))}
-                        </div>
-                        {/* Extra content like storage bar */}
-                        {(item as any).extra && (item as any).extra}
-                      </div>
-
-                      <ChevronRight className="w-5 h-5 text-slate-600 group-hover:text-slate-300 group-hover:translate-x-0.5 transition-all shrink-0 self-start mt-1" />
-                    </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-[var(--text-primary)] font-outfit">
+                    {item.title}
+                  </p>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5 leading-relaxed">
+                    {item.desc}
+                  </p>
+                  <div className="flex gap-1.5 mt-2.5 flex-wrap">
+                    {item.badges.map((b) => (
+                      <StatusPill key={b} label={b} variant="neutral" />
+                    ))}
                   </div>
-                </Link>
-              );
-            })}
-          </motion.div>
-        ))}
+                </div>
 
-        {/* Reset zone shortcut */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.4 }}
-          className="rounded-xl bg-amber-500/[0.04] border border-amber-500/10 p-4 flex items-center justify-between"
-        >
+                <ChevronRight className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-all shrink-0" />
+              </Link>
+            </motion.div>
+          );
+        })}
+
+        <div className="rounded-2xl bg-[var(--surface-1)] border border-amber-500/25 p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center shrink-0">
-              <RefreshCw className="w-4 h-4 text-amber-400" />
+            <div className="w-8 h-8 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">
+              <RefreshCw className="w-4 h-4 text-amber-500" />
             </div>
             <div>
-              <p className="text-xs font-semibold text-amber-300 font-poppins">Reset Zone</p>
-              <p className="text-[11px] text-slate-500 font-poppins mt-0.5">Clear your content — your account stays safe and signed in.</p>
+              <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">Reset Zone</p>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                Clear your content while keeping your account safe.
+              </p>
             </div>
           </div>
           <Link
             to="/app/settings/data"
-            className="shrink-0 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 hover:bg-amber-500/20 text-amber-400 text-[11px] font-semibold font-poppins transition-colors"
+            className="px-3.5 py-1.5 rounded-xl bg-amber-500/12 border border-amber-500/25 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 text-xs font-semibold transition-colors"
           >
             Manage
           </Link>
-        </motion.div>
+        </div>
       </div>
     </SettingsPageLayout>
   );
