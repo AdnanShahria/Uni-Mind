@@ -4,6 +4,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     --bg-main: #f8fafc;
     --text-main: #0f172a;
     /* Invert colors for light mode so white/opacity classes act like dark/opacity on light backgrounds */
@@ -37,6 +38,7 @@
   }
 
   .dark {
+    color-scheme: dark;
     --bg-main: #090d16;
     --text-main: #f8fafc;
     --color-white-rgb: 255 255 255;
@@ -66,6 +68,7 @@
 
   /* ===== MIDNIGHT OCEAN THEME ===== */
   .midnight-ocean {
+    color-scheme: dark;
     --bg-main: #060b18;
     --text-main: #e6f3ff;
     --color-white-rgb: 230 243 255;
@@ -89,6 +92,7 @@
 
   /* ===== NEBULA PURPLE THEME ===== */
   .nebula-purple {
+    color-scheme: dark;
     --bg-main: #0c0616;
     --text-main: #f2e8ff;
     --color-white-rgb: 242 232 255;
@@ -112,6 +116,7 @@
 
   /* ===== MATRIX SCHOLAR THEME ===== */
   .matrix-scholar {
+    color-scheme: dark;
     --bg-main: #020804;
     --text-main: #d8ffe9;
     --color-white-rgb: 0 255 136;
@@ -135,6 +140,7 @@
 
   /* ===== AURORA DARK THEME ===== */
   .aurora-dark {
+    color-scheme: dark;
     --bg-main: #0c0a12;
     --text-main: #fce8f7;
     --color-white-rgb: 255 224 247;
@@ -158,6 +164,7 @@
 
   /* ===== SOLAR SCHOLAR THEME ===== */
   .solar-scholar {
+    color-scheme: dark;
     --bg-main: #100b02;
     --text-main: #fff5dd;
     --color-white-rgb: 255 243 212;

@@ -109,6 +109,7 @@ export const AdminPanel = () => {
   const [requestsLoading, setRequestsLoading] = useState(false);
   const [registryFilter, setRegistryFilter] = useState<'pending' | 'approved' | 'rejected'>('pending');
   const [registryQuery, setRegistryQuery] = useState('');
+  const [isSeedingDemo, setIsSeedingDemo] = useState(false);
 
   // Announcements
   const [announcements, setAnnouncements] = useState<any[]>([]);
@@ -516,6 +517,34 @@ export const AdminPanel = () => {
     if (activeTab === 'audit') fetchAuditLogs();
   };
 
+  const handleSeedDemoData = async () => {
+    setIsSeedingDemo(true);
+    try {
+      const res = await fetch('/api/admin/seed-demo', {
+        method: 'POST',
+        headers: authHeaders(),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json?.error || 'Failed to seed demo data');
+      const totalAdded = Object.values(json?.data?.seededCounts || {}).reduce(
+        (acc: number, v: any) => acc + Number(v || 0),
+        0
+      );
+      toast.success(
+        totalAdded > 0
+          ? `Seeded ${totalAdded} demo records across all pages & tabs!`
+          : 'All demo data is already seeded and ready.'
+      );
+      window.dispatchEvent(new CustomEvent('unimind:announcements-updated'));
+      fetchOverview();
+      refreshActiveTab();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to seed demo data');
+    } finally {
+      setIsSeedingDemo(false);
+    }
+  };
+
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-[1440px] mx-auto space-y-6 font-poppins">
       {/* Header */}
@@ -533,7 +562,7 @@ export const AdminPanel = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
           {activeTab === 'announcements' && (
             <button
               onClick={() => setIsAnnouncementModalOpen(true)}
@@ -543,6 +572,14 @@ export const AdminPanel = () => {
               New Announcement
             </button>
           )}
+          <button
+            onClick={handleSeedDemoData}
+            disabled={isSeedingDemo}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-500/30 text-xs sm:text-sm font-medium text-emerald-600 dark:text-emerald-400 transition-colors disabled:opacity-60"
+          >
+            <Plus className={`w-3.5 h-3.5 ${isSeedingDemo ? 'animate-spin' : ''}`} />
+            {isSeedingDemo ? 'Seeding...' : 'Seed Demo Data'}
+          </button>
           <button
             onClick={refreshActiveTab}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--surface-1)] hover:bg-[var(--surface-2)] border border-[var(--border-subtle)] text-xs sm:text-sm font-medium text-[var(--text-primary)] transition-colors"

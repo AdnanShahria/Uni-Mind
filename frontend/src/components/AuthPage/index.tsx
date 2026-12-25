@@ -698,7 +698,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         <BrandingPanel />
 
         {/* RIGHT PANEL: INTERACTIVE LOGIN/REGISTER FORMS OR LOADING/SUCCESS */}
-        <div className="lg:col-span-7 p-6 sm:p-10 md:p-12 flex flex-col justify-center h-full min-h-[400px] lg:min-h-[550px] relative overflow-hidden">
+        <div className="lg:col-span-7 px-6 py-6 sm:px-10 sm:py-8 md:px-12 md:py-8 flex flex-col justify-center h-full min-h-[420px] lg:min-h-[560px] relative overflow-hidden">
           {/* Subtle Right Panel Ambient Glows */}
           <div className="absolute top-[20%] right-[-10%] w-[60%] h-[60%] rounded-full bg-gradient-to-br from-primary/5 to-secondary/5 blur-[120px] pointer-events-none z-0" />
           
@@ -711,10 +711,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -20 }}
                 transition={{ duration: 0.4, ease: "easeOut" }}
-                className="w-full relative z-10 flex-1 flex flex-col max-h-[450px] sm:max-h-[480px]"
+                className="w-full relative z-10 flex-1 flex flex-col max-h-[calc(100dvh-10rem)]"
               >
                 {/* Form Tabs */}
-                <div className="flex p-1 bg-slate-950/60 backdrop-blur-md rounded-xl border border-white/5 max-w-sm mb-8 relative z-10 shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)]">
+                <div className="flex p-1 bg-slate-950/60 backdrop-blur-md rounded-xl border border-white/5 max-w-sm mb-5 relative z-10 shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)]">
                   {/* Single background sliding indicator */}
                   <motion.div
                     className="absolute top-1 bottom-1 bg-gradient-to-r from-[#2563eb]/90 to-[#8b5cf6]/90 rounded-lg shadow-[0_0_15px_rgba(59,130,246,0.45)]"
@@ -745,7 +745,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   </button>
                 </div>
 
-                <div className="mb-6">
+                <div className="mb-4">
                   <h3 className="text-xl sm:text-2xl font-bold font-outfit text-white">
                     {activeTab === 'register' ? 'Join Academic Registry' : 'Welcome Back, Scholar'}
                   </h3>

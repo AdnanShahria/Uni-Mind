@@ -9,6 +9,7 @@ import {
   sanitizeUser,
   timingSafeEqualStr,
 } from '../utils';
+import { seedFullDemoWorkspace } from '../demoSeed';
 import type { Env } from '../index';
 
 function buildAuthUserPayload(row: any) {
@@ -55,6 +56,56 @@ async function verifyPasswordMatch(password: string, storedPasswordData: string)
   const legacyHash = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
   return timingSafeEqualStr(legacyHash, storedPasswordData);
 }
+
+const DEMO_ACCOUNTS: Record<string, {
+  id: string;
+  password: string;
+  name: string;
+  institution: string;
+  district: string;
+  country: string;
+  major: string;
+  session: string;
+  role: string;
+  bio: string;
+  knowledge_score: number;
+  study_streak: number;
+  verified_educator: number;
+  badges: string;
+}> = {
+  'adnan@unimind.edu': {
+    id: 'demo-scholar-001',
+    password: 'Scholar@1234',
+    name: 'Adnan Shahria',
+    institution: 'Bangladesh University of Engineering and Technology (BUET) | Location: Dhaka, Bangladesh',
+    district: 'Dhaka',
+    country: 'Bangladesh',
+    major: 'Computer Science & Engineering',
+    session: '2021-2022',
+    role: 'Undergraduate',
+    bio: 'Systems & AI undergraduate building Uni-Mind — the Academic OS for universities.',
+    knowledge_score: 1280,
+    study_streak: 14,
+    verified_educator: 0,
+    badges: JSON.stringify(['Early Scholar', '14-Day Streak', 'Exam Strategist', 'Flashcard Pro']),
+  },
+  'admin@unimind.edu': {
+    id: 'demo-admin-001',
+    password: 'Admin@1234',
+    name: 'Dr. Arifur Rahman',
+    institution: 'Bangladesh University of Engineering and Technology (BUET) | Location: Dhaka, Bangladesh',
+    district: 'Dhaka',
+    country: 'Bangladesh',
+    major: 'Computer Science & Engineering',
+    session: 'Faculty',
+    role: 'admin',
+    bio: 'Platform Administrator & Faculty Advisor overseeing academic quality and verified course resources.',
+    knowledge_score: 2450,
+    study_streak: 21,
+    verified_educator: 1,
+    badges: JSON.stringify(['Verified Educator', 'Platform Admin', 'Top Mentor', 'Research Lead']),
+  },
+};
 
 export async function handleAuthRoutes(url: URL, request: Request, db: any, env: Env): Promise<Response | null> {
   if (!url.pathname.startsWith('/auth/')) return null;
@@ -152,10 +203,32 @@ export async function handleAuthRoutes(url: URL, request: Request, db: any, env:
         return jsonResponse({ error: "Database unavailable" }, 503);
       }
 
-      const result = await db.execute({
+      let result = await db.execute({
         sql: "SELECT * FROM users WHERE email = ?",
         args: [email],
       });
+
+      const demoSpec = DEMO_ACCOUNTS[email];
+      if (result.rows.length === 0 && demoSpec && password === demoSpec.password) {
+        // Auto-provision demo account cleanly on fresh remote Turso DBs
+        const salt = generateSalt();
+        const hashedPassword = await hashPassword(password, salt);
+        await db.execute({
+          sql: `INSERT OR IGNORE INTO users (
+            id, email, password_hash, name, institution, district, country, major, session, role,
+            bio, knowledge_score, study_streak, verified_educator, badges, status
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')`,
+          args: [
+            demoSpec.id, email, `${salt}:${hashedPassword}`, demoSpec.name, demoSpec.institution,
+            demoSpec.district, demoSpec.country, demoSpec.major, demoSpec.session, demoSpec.role,
+            demoSpec.bio, demoSpec.knowledge_score, demoSpec.study_streak, demoSpec.verified_educator, demoSpec.badges,
+          ],
+        });
+        result = await db.execute({
+          sql: "SELECT * FROM users WHERE email = ?",
+          args: [email],
+        });
+      }
 
       if (result.rows.length === 0) {
         return jsonResponse({ error: "Invalid email or password" }, 401);
@@ -169,6 +242,11 @@ export async function handleAuthRoutes(url: URL, request: Request, db: any, env:
 
       if (String(userRow.status || 'active').toLowerCase() === 'suspended') {
         return jsonResponse({ error: "Your account has been suspended. Please contact an administrator." }, 403);
+      }
+
+      // Ensure demo accounts always have complete rich data across every page & tab
+      if (demoSpec && password === demoSpec.password) {
+        await seedFullDemoWorkspace(db, String(userRow.id), email).catch(() => {});
       }
 
       const token = await signToken({ userId: userRow.id, email: userRow.email }, jwtSecret);

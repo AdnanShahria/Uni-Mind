@@ -4,6 +4,7 @@ import {
   requireAdmin,
   logAdminAudit,
 } from "../../utils";
+import { seedFullDemoWorkspace } from "../../demoSeed";
 
 const ALLOWED_USER_STATUS = new Set(['active', 'suspended']);
 const ALLOWED_REPORT_ACTIONS = new Set(['dismiss', 'resolve', 'remove_content']);
@@ -389,6 +390,13 @@ export const handleAdminPanelRoute = async (
         await logAdminAudit(db, admin, isVerified ? `verify_${type}` : `unverify_${type}`, type, id, { is_verified: Boolean(isVerified) });
         return jsonResponse({ success: true, data: { type, id, is_verified: isVerified } });
       }
+    }
+
+    // ── POST /api/admin/seed-demo ──────────────────────────────────────────
+    if (url.pathname === '/api/admin/seed-demo' && request.method === 'POST') {
+      const result = await seedFullDemoWorkspace(db, String(admin.id), String(admin.email));
+      await logAdminAudit(db, admin, 'SEED_DEMO_DATA', 'system', 'workspace', result.seededCounts);
+      return jsonResponse({ success: true, data: result });
     }
 
     // ── GET /api/admin/audit-logs ──────────────────────────────────────────

@@ -22,7 +22,7 @@ export const LoginForm = ({
   return (
     <form
       onSubmit={handleLoginSubmit}
-      className="flex-1 space-y-4 overflow-y-auto custom-scrollbar pr-1.5 pb-2"
+      className="flex-1 space-y-3.5 overflow-y-auto scrollbar-none pr-0.5 pb-1"
     >
       {/* Judge Quick Access Panel */}
       {onDemoLogin && (
